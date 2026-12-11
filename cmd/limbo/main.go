@@ -30,6 +30,7 @@ func main() {
 	adminListen := flag.String("admin-listen", "127.0.0.1:9090", "admin HTTP listen address")
 	statusBase := flag.String("status-base", "http://127.0.0.1:9090", "externally reachable admin origin")
 	redisAddr := flag.String("redis", "127.0.0.1:6379", "Redis address")
+	writeBatch := flag.Bool("redis-write-batch", false, "group concurrent Redis writes")
 	namespace := flag.String("namespace", "limbo:", "Redis key namespace")
 	flag.Parse()
 	token := os.Getenv("LIMBO_ADMIN_TOKEN")
@@ -58,6 +59,10 @@ func main() {
 	defer db.Close()
 	metrics := observe.New(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	store := opstore.New(db, *namespace).WithObservability(metrics)
+	if *writeBatch {
+		store.WithWriteBatching()
+		defer store.Close()
+	}
 	routes := make([]string, 0, len(policy.Routes))
 	for _, route := range policy.Routes {
 		routes = append(routes, route.Name)

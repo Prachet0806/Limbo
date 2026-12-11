@@ -25,6 +25,31 @@ The comparison ran 5,000 successful calls in each arm with a scheduled rate of 5
 
 The raw local report at `out/release-benchmark.json` contains 27 workload cells, request and resolution latency quantiles, probes per resolved call, bank send counts, and the correctness gate. Review it in a terminal with `go run ./bench -summary out/release-benchmark.json`.
 
+### AOF latency profiling
+
+On the original Compose Redis, an unbatched profiling run spent 18.79 ms at p95 waiting for the begin call and 18.03 ms at p95 waiting for the final-state call. These are independent client timings and can include Redis queueing. On a fresh disk-backed Redis volume, the server averaged 0.16 ms per `EVALSHA` and its latency monitor recorded individual AOF fsync stalls up to 48 ms. The synchronous writes and queueing around them dominate the tail. The historical 43.63 ms sample did not capture per-phase timings.
+
+Limbo can pipeline pending writes from concurrent operations through one worker with `limbo -redis-write-batch`. The worker sends available writes immediately and keeps each operation behind its own durable Redis reply before forwarding to the bank or reporting a terminal result. The benchmark requires `appendonly yes`, `appendfsync always`, and `no-appendfsync-on-rewrite no`. [Redis persistence](https://redis.io/docs/latest/management/persistence/)
+
+| Compose Redis run | Unbatched added p95 | Batched added p95 | Batched achieved requests/s |
+|---|---:|---:|---:|
+| 1 | 57.40 ms | 32.35 ms | 498.9 |
+| 2 | 29.91 ms | 32.55 ms | 498.6 |
+| 3 | 21.99 ms | 24.50 ms | 499.2 |
+
+Batching reduced added p95 in the slowest Compose run and increased it in the other two. On a dedicated disk-backed Redis instance, two alternating pairs measured 30.32 and 33.18 ms unbatched, versus 25.67 and 27.17 ms batched. Batching remains opt-in because its effect depends on the Redis environment. Neither path reached 3 ms. All six Compose runs applied and confirmed all 5,000 proxied operations with zero missing records or duplicate effects.
+
+A separate durability check sent 128 begin writes and 64 terminal writes, observed seven multi-command pipelines, then killed Redis with SIGKILL. Redis reloaded all 128 records from its persistent AOF. The 64 in-flight records and 64 confirmed records each retained their expected state and version. [Restart log](../out/latency-aof-restart.log)
+
+With batching enabled, the eight-worker crash matrix passed all 429 schedules, verified all 792 exits, and caught all four mutants. [Crash report](../out/latency-crash-report.md)
+
+Run the same 500 requests/s comparison with 5,000 calls per arm and 50 clients:
+
+```sh
+go run ./bench -latency-only > out/latency-control.json
+go run ./bench -latency-only -write-batch > out/latency-optimized.json
+```
+
 ## Crash and build checks
 
 The Go 1.26.12 Linux crash matrix passed 429 clean schedules and verified all 792 requested exits across seeds 11, 22, and 33. All four deliberate regressions triggered their expected oracle. See the [crash report](../out/release-crash-report-126.md) and [milestone verification](milestone-verification.md).

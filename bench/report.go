@@ -90,10 +90,13 @@ type qualification struct {
 	CorrectnessPassed bool          `json:"correctness_passed"`
 	Cases             []measurement `json:"workload_cases"`
 	HappyPath         struct {
-		TargetRPS   int         `json:"target_rps"`
-		Direct      measurement `json:"direct"`
-		ViaProxy    measurement `json:"via_proxy"`
-		AddedP95MS  float64     `json:"added_p95_ms"`
-		TargetP95MS float64     `json:"target_p95_ms"`
+		TargetRPS       int          `json:"target_rps"`
+		Direct          measurement  `json:"direct"`
+		ViaProxy        measurement  `json:"via_proxy"`
+		AddedP95MS      float64      `json:"added_p95_ms"`
+		TargetP95MS     float64      `json:"target_p95_ms"`
+		WriteBatching   bool         `json:"write_batching"`
+		RedisBegin      distribution `json:"redis_begin"`
+		RedisTransition distribution `json:"redis_transition"`
 	} `json:"happy_path"`
 }

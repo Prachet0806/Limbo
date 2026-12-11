@@ -75,6 +75,7 @@ type Store struct {
 	terminalTTL time.Duration
 	metrics     *observe.Registry
 	owner       string
+	writes      *writeBatch
 }
 
 func New(db *redis.Client, prefix string) *Store {
@@ -102,7 +103,7 @@ func (s *Store) Begin(ctx context.Context, id, route, key, hash string, lease ti
 }
 
 func (s *Store) begin(ctx context.Context, id, route, key, hash, binding string, lease time.Duration, body BodyInput) (Operation, bool, error) {
-	values, err := beginScript.Run(ctx, s.db, []string{
+	values, err := s.mutate(ctx, beginScript, []string{
 		binding, s.op(id), s.prefix + "leases", s.prefix + "operations", s.prefix + "events", s.history(id),
 		s.body(id), s.prefix + "routes",
 	}, s.prefix, id, route, key, hash, lease.Milliseconds(), body.Encrypted, body.TTL.Milliseconds(), s.owner).StringSlice()
@@ -205,7 +206,7 @@ func (s *Store) Change(ctx context.Context, operation Operation, event fsm.Event
 	if err != nil {
 		return Operation{}, err
 	}
-	version, err := transitionScript.Run(ctx, s.db, []string{
+	version, err := s.mutate(ctx, transitionScript, []string{
 		s.op(operation.ID), s.prefix + "leases", s.prefix + "unknown", s.prefix + "events", s.history(operation.ID),
 		s.prefix + "due", s.body(operation.ID), s.prefix + "dlq", s.prefix + "operations",
 	}, operation.ID, string(operation.State), operation.Attempt, operation.Version,

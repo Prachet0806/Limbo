@@ -47,7 +47,9 @@ func redisStore(t *testing.T) (*opstore.Store, *redis.Client, string) {
 	if err := db.Ping(t.Context()).Err(); err != nil {
 		t.Fatal(err)
 	}
-	return opstore.New(db, prefix), db, prefix
+	store := opstore.New(db, prefix).WithWriteBatching()
+	t.Cleanup(store.Close)
+	return store, db, prefix
 }
 
 func testProxy(t *testing.T, origin string, store *opstore.Store) *proxy.Handler {

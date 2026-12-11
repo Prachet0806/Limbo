@@ -29,25 +29,29 @@ type scenario struct {
 	lookup bool
 }
 
-func releaseSuite(ctx context.Context, address string, calls, concurrency, perfCalls int) (qualification, error) {
+func releaseSuite(ctx context.Context, address string, calls, concurrency, perfCalls int, latencyOnly, writeBatch bool) (qualification, error) {
 	report := qualification{
 		Host:       fmt.Sprintf("%s %s/%s, %d visible CPUs", runtime.Version(), runtime.GOOS, runtime.GOARCH, runtime.NumCPU()),
-		Durability: "appendonly yes; appendfsync always", Concurrency: concurrency, CorrectnessPassed: true,
+		Durability: "appendonly yes; appendfsync always; no-appendfsync-on-rewrite no", Concurrency: concurrency, CorrectnessPassed: true,
 	}
 	db := redis.NewClient(&redis.Options{Addr: address, MaxRetries: -1})
 	defer db.Close()
-	aof, err := db.ConfigGet(ctx, "append*").Result()
+	aof, err := db.ConfigGet(ctx, "*append*").Result()
 	if err != nil {
 		return report, err
 	}
-	if aof["appendonly"] != "yes" || aof["appendfsync"] != "always" {
-		return report, errors.New("release suite requires Redis AOF with fsync always")
+	if aof["appendonly"] != "yes" || aof["appendfsync"] != "always" || aof["no-appendfsync-on-rewrite"] != "no" {
+		return report, errors.New("release suite requires Redis AOF with fsync always, including during rewrites")
 	}
 	scenarios := []scenario{{"R1", true, true}, {"R2", false, true}, {"R3", false, false}}
-	for _, seed := range []uint64{11, 22, 33} {
+	seeds := []uint64{11, 22, 33}
+	if latencyOnly {
+		seeds = nil
+	}
+	for _, seed := range seeds {
 		for _, route := range scenarios {
 			for _, client := range []string{"C0", "C1", "C2"} {
-				result, err := exercise(ctx, db, route, seed, client, calls, concurrency, 0)
+				result, err := exercise(ctx, db, route, seed, client, calls, concurrency, 0, writeBatch)
 				if err != nil {
 					return report, err
 				}
@@ -66,22 +70,28 @@ func releaseSuite(ctx context.Context, address string, calls, concurrency, perfC
 		}
 	}
 	happy := &report.HappyPath
+	timings := &redisTimings{}
+	db.AddHook(timings)
 	happy.TargetRPS, happy.TargetP95MS = 500, 3
-	happy.Direct, err = exercise(ctx, db, scenarios[0], 11, "C1", perfCalls, concurrency, happy.TargetRPS)
+	happy.WriteBatching = writeBatch
+	happy.Direct, err = exercise(ctx, db, scenarios[0], 11, "C1", perfCalls, concurrency, happy.TargetRPS, writeBatch)
 	if err != nil {
 		return report, err
 	}
-	happy.ViaProxy, err = exercise(ctx, db, scenarios[0], 11, "C2", perfCalls, concurrency, happy.TargetRPS)
+	happy.ViaProxy, err = exercise(ctx, db, scenarios[0], 11, "C2", perfCalls, concurrency, happy.TargetRPS, writeBatch)
 	if err != nil {
 		return report, err
 	}
 	happy.AddedP95MS = happy.ViaProxy.Latency.P95MS - happy.Direct.Latency.P95MS
+	happy.RedisBegin = percentiles(timings.begin)
+	happy.RedisTransition = percentiles(timings.transition)
 	report.CorrectnessPassed = report.CorrectnessPassed && happy.Direct.Applied == perfCalls &&
-		happy.ViaProxy.Applied == perfCalls && happy.ViaProxy.Missing == 0 && happy.ViaProxy.Duplicates == 0
+		happy.ViaProxy.Applied == perfCalls && happy.ViaProxy.Missing == 0 && happy.ViaProxy.Duplicates == 0 &&
+		happy.ViaProxy.AppliedUnconfirmed == 0 && happy.ViaProxy.NonTerminal == 0
 	return report, nil
 }
 
-func exercise(ctx context.Context, db *redis.Client, route scenario, seed uint64, client string, calls, concurrency, rate int) (result measurement, failure error) {
+func exercise(ctx context.Context, db *redis.Client, route scenario, seed uint64, client string, calls, concurrency, rate int, writeBatch bool) (result measurement, failure error) {
 	log.Printf("benchmark route=%s seed=%d client=%s calls=%d target_rps=%d", route.route, seed, client, calls, rate)
 	bankConfig := ledgerbank.Settings{Seed: seed, Lookup: route.lookup, HonorKey: route.honors}
 	if rate == 0 {
@@ -108,6 +118,10 @@ func exercise(ctx context.Context, db *redis.Client, route scenario, seed uint64
 		}
 		metrics := observe.New(slog.New(slog.NewJSONHandler(io.Discard, nil)))
 		store = opstore.New(db, prefix).WithObservability(metrics)
+		if writeBatch {
+			store.WithWriteBatching()
+			defer store.Close()
+		}
 		run, cancel := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() {
