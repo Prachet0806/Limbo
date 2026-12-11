@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 1s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - run: test -z "$(gofmt -l .)"
+      - run: go mod verify
+      - run: go vet ./...
+      - run: docker exec ${{ job.services.redis.id }} redis-cli CONFIG SET appendonly yes appendfsync always
+      - run: |
+          go build -o /tmp/limbo-prod ./cmd/limbo
+          LIMBO_PROCESS_BIN=/tmp/limbo-prod go test -race ./...
+        env:
+          LIMBO_REDIS_TEST: localhost:6379
+      - run: |
+          go build -tags failpoints -o /tmp/limbo-tagged ./cmd/limbo
+          go run ./cmd/limbo-explore -proxy /tmp/limbo-tagged -smoke -mutants
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

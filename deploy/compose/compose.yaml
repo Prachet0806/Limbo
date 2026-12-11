@@ -1,0 +1,63 @@
+name: limbo
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 1s
+      retries: 15
+  bank:
+    build:
+      context: ../..
+      args:
+        COMMAND: ledgerbank
+    command: ["-seed", "11"]
+    ports:
+      - "127.0.0.1:8070:8070"
+  bank-lookup:
+    build:
+      context: ../..
+      args:
+        COMMAND: ledgerbank
+    command: ["-seed", "11", "-honor-key=false"]
+    ports:
+      - "127.0.0.1:8071:8070"
+  bank-blind:
+    build:
+      context: ../..
+      args:
+        COMMAND: ledgerbank
+    command: ["-seed", "11", "-honor-key=false", "-lookup=false"]
+    ports:
+      - "127.0.0.1:8072:8070"
+  limbo:
+    build:
+      context: ../..
+      args:
+        COMMAND: limbo
+    command: ["-config", "/etc/limbo/policy.yaml", "-redis", "redis:6379", "-admin-listen", ":9090"]
+    environment:
+      LIMBO_ADMIN_TOKEN: ${LIMBO_ADMIN_TOKEN:-limbo-local-demo}
+      LIMBO_BODY_KEY: ${LIMBO_BODY_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+    volumes:
+      - ./limbo.yaml:/etc/limbo/policy.yaml:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      redis:
+        condition: service_healthy
+      bank:
+        condition: service_started
+      bank-lookup:
+        condition: service_started
+      bank-blind:
+        condition: service_started
+volumes:
+  redis-data:

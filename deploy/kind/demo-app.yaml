@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: demo-app}
+  template:
+    metadata:
+      labels: {app: demo-app}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: app
+          image: limbo-dev/bench:local
+          imagePullPolicy: Never
+          args: ["-idle"]
+          envFrom:
+            - secretRef: {name: limbo-demo-credentials}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+        - name: limbo
+          image: limbo-dev/proxy:local
+          imagePullPolicy: Never
+          args: ["-config", "/etc/limbo/policy.yaml", "-redis", "redis:6379", "-admin-listen", ":9090"]
+          envFrom:
+            - secretRef: {name: limbo-demo-credentials}
+          ports:
+            - {name: proxy, containerPort: 8080}
+            - {name: admin, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /readyz, port: admin}
+            periodSeconds: 1
+          livenessProbe:
+            httpGet: {path: /healthz, port: admin}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+          volumeMounts:
+            - {name: policy, mountPath: /etc/limbo, readOnly: true}
+      volumes:
+        - name: policy
+          configMap: {name: limbo-policy}

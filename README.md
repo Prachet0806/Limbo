@@ -1,0 +1,72 @@
+# Limbo
+
+A timeout is an unknown outcome. Limbo is a Go sidecar that records the operation before forwarding a side-effecting HTTP request, then uses a declared lookup, a keyed replay, or an operator decision to resolve ambiguity.
+
+On the three 10,000-call keyed runs, naive retries produced 962, 991, and 972 duplicate effects. Limbo produced zero in every run. The blind route reported 976, 1,019, and 990 unresolved operations. [Full results](docs/results.md) · [20-second terminal replay](docs/assets/benchmark.cast)
+
+## Run the demo
+
+With Docker, kind, kubectl, Bash, OpenSSL, and Make installed:
+
+```sh
+make demo
+make chaos
+```
+
+The demo creates its own kind cluster and kubeconfig, runs three workloads from the app container through the loopback sidecar, and prints the outcome ledger. The [runbook](docs/runbook.md) covers the test environment and the fault scenarios.
+
+```sh
+make compose-up   # local sidecar proxy on 127.0.0.1:8080
+make qualify      # all 27 workload cases and the latency comparison
+make explore      # three-seed crash matrix and deliberate regressions
+```
+
+The last two commands require Go 1.25 or newer. [Release results and methodology](docs/results.md) · [M0–M5 milestone evidence](docs/milestone-verification.md)
+
+## Make a request
+
+```sh
+curl -i http://127.0.0.1:8080/bank/v1/charges \
+  -H 'Idempotency-Key: demo-payment-1' \
+  -H 'Content-Type: application/json' \
+  -d '{"client_ref":"demo-payment-1"}'
+```
+
+An ambiguous result returns HTTP 202, the operation ID, a status URL, and a retry interval. Send `Prefer: wait=2` to allow a short resolution window before 202. Limbo caps that opt-in window at five seconds. After Redis accepts an operation, the upstream attempt uses the route timeout even if the client disconnects. Repeating the same key and request returns the current result. The demo mock lookup uses the idempotency key as its client reference.
+
+## How it works
+
+```mermaid
+flowchart LR
+    app[Application] -->|HTTP and idempotency key| proxy[Limbo sidecar]
+    proxy -->|Persist before send| redis[(Redis AOF)]
+    proxy -->|Forward| upstream[Upstream API]
+    redis -->|Due set and stream| worker[Probe and replay workers]
+    worker -->|Lookup or permitted replay| upstream
+    worker -->|Compare state, attempt and version| redis
+    redis --> admin[Status, audit and ledger API]
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> INFLIGHT: durable begin
+    INFLIGHT --> CONFIRMED: success
+    INFLIGHT --> FAILED: definitive outcome
+    INFLIGHT --> UNKNOWN: ambiguous result or expired lease
+    UNKNOWN --> CONFIRMED: lookup or operator confirms
+    UNKNOWN --> FAILED: authoritative absence or operator decision
+    UNKNOWN --> INFLIGHT: guarded replay
+    UNKNOWN --> UNRESOLVED: deadline or attempts exhausted
+    UNRESOLVED --> CONFIRMED: operator confirms
+    UNRESOLVED --> FAILED: operator decision
+    FAILED --> INFLIGHT: same-key retry after proven non-application
+```
+
+## Guarantees and limits
+
+- Redis durably records an attempt before upstream forwarding in the AOF-always configuration. A dead owner's lease expires into `UNKNOWN`, and state updates compare the attempt and version.
+- A route can resolve automatically when its upstream honors keys or provides a suitable lookup. The blind route keeps ambiguous calls visible and moves them to `UNRESOLVED` for review.
+- An unkeyed replay needs explicit permission and authoritative absence. If the original effect appears late, an unkeyed replay can duplicate it. The ledger records those replay reservations separately.
+- The demo uses one Redis instance, HTTP/1.1 and JSON, with a separate token-protected admin listener. Redis loss beyond the configured AOF window, multi-region failover, and per-tenant isolation are outside the v1 guarantee.
+
+See the [Compose route policy](deploy/compose/limbo.yaml) for a keyed route, a lookup-only route, and a route with neither upstream capability. The [implementation plan](docs/implementation-plan.md) records the release gates.

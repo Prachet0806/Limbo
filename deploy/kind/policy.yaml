@@ -1,0 +1,32 @@
+routes:
+  - name: charge
+    match: {method: POST, path: '^/bank/v1/charges$'}
+    upstream: {url: 'http://bank:8070', path: /v1/charges, connect_timeout: 500ms, timeout: 6s}
+    idempotency: {required: true, upstream_honors_key: true}
+    classify: &classify
+      success: [200, 201]
+      definitive_failure: [400, 402, 409, 422]
+    probe: &lookup
+      url: '/v1/charges?client_ref={{.Key}}'
+      settle_delay: 100ms
+      attempts: 12
+      backoff: {initial: 100ms, max: 3s, factor: 2, jitter: 0.1}
+      found: {status: 200, jsonpath: '$.data[0].id', exists: true}
+      absent: {status: 200, jsonpath: '$.data', length: 0}
+      absence: authoritative
+      absent_confirmations: 2
+    body: {store: true, ttl: 24h}
+    resolve: {strategies: [key_replay, probe, manual], max_replays: 1, max_unknown_age: 35s}
+  - name: lookup
+    match: {method: POST, path: '^/lookup/v1/charges$'}
+    upstream: {url: 'http://bank-lookup:8070', path: /v1/charges, connect_timeout: 500ms, timeout: 2s}
+    idempotency: {required: true}
+    classify: *classify
+    probe: *lookup
+    resolve: {strategies: [probe, manual], max_unknown_age: 10s}
+  - name: blind
+    match: {method: POST, path: '^/blind/v1/charges$'}
+    upstream: {url: 'http://bank-blind:8070', path: /v1/charges, connect_timeout: 500ms, timeout: 2s}
+    idempotency: {required: true}
+    classify: *classify
+    resolve: {strategies: [manual], max_unknown_age: 1s}

@@ -1,0 +1,56 @@
+# Limbo release results
+
+## Benchmark
+
+`make qualify` runs C0 (naive retries), C1 (keyed direct retries), and C2 (Limbo) against R1 (keyed upstream with lookup), R2 (keyless upstream with lookup), and R3 (keyless upstream without lookup). Each cell uses 10,000 logical calls, concurrency 50, and identical logical references. The bank uses seeds 11, 22 and 33 to choose 10% apply-then-drop, 2% definitive rejection before application, and response jitter. Each cell starts with a fresh bank, and C2 uses a fresh Redis namespace. The matrix totals 270,000 logical calls.
+
+| Seed | Naive duplicate effects per route | Limbo duplicate effects on R1/R2/R3 | Missing Limbo operation records on R1/R2/R3 | R3 unresolved | R3 replays |
+|---:|---:|---|---|---:|---:|
+| 11 | 962 | 0 / 0 / 0 | 0 / 0 / 0 | 976 | 0 |
+| 22 | 991 | 0 / 0 / 0 | 0 / 0 / 0 | 1,019 | 0 |
+| 33 | 972 | 0 / 0 / 0 | 0 / 0 / 0 | 990 | 0 |
+
+R1 and R2 confirmed all applied operations. R3 reported exactly the number of applied effects it could not confirm in each seed. The bank definitively rejected 214, 198, and 198 calls per route by seed. The three seeds had no non-terminal Limbo records at the end of the run. Sending a key directly prevented duplicates in C1 on R1. C1 matched the naive duplicate counts on the two routes whose upstream ignored the key.
+
+## Happy-path latency
+
+The comparison ran 5,000 successful calls in each arm with a scheduled rate of 500 requests/s and keep-alive connections. It used the real proxy handler, scheduler, and mock bank with Redis under Docker Desktop. The Windows host had a Ryzen 7 7840HS, 8 physical cores, 16 logical threads, and about 15.2 GiB RAM. The Go 1.26.12 Linux container saw 8 CPUs. Redis used `appendonly yes` and `appendfsync always`. The benchmark formats transition logs and discards the output to decouple terminal I/O.
+
+| Path | Achieved requests/s | p50 | p95 | p99 |
+|---|---:|---:|---:|---:|
+| Direct | 500.0 | 0.50 ms | 0.78 ms | 1.61 ms |
+| Via Limbo | 498.4 | 33.19 ms | 44.42 ms | 53.64 ms |
+
+**Added p95 was 43.63 ms.** An earlier Go 1.25.0 run measured 24.10 ms added p95. Both missed the 3 ms target in this environment. Added p95 here means the difference between the two independently sampled p95 values.
+
+The raw local report at `out/release-benchmark.json` contains 27 workload cells, request and resolution latency quantiles, probes per resolved call, bank send counts, and the correctness gate. Review it in a terminal with `go run ./bench -summary out/release-benchmark.json`.
+
+## Crash and build checks
+
+The Go 1.26.12 Linux crash matrix passed 429 clean schedules and verified all 792 requested exits across seeds 11, 22, and 33. All four deliberate regressions triggered their expected oracle. See the [crash report](../out/release-crash-report-126.md) and [milestone verification](milestone-verification.md).
+
+Local formatting, module verification, vet, integration, and native Windows race checks passed. Govulncheck v1.10.0 reported zero affected symbols and zero affected imported packages. It recorded one standard-library advisory at module level for an unused path. [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)
+
+## kind and chaos
+
+`make demo` ran on kind v0.31.0 with Kubernetes v1.35.0. It ran 1,000 calls per route, produced zero duplicates on all three, and printed a ledger with zero non-terminal operations. Redis reported `appendonly yes` and `appendfsync always` and used a persistent volume.
+
+| Fault | Measured result |
+|---|---|
+| Force-delete the app and sidecar pod after the bank applies a charge | The expired lease moved through `UNKNOWN`. Recovery confirmed the operation with one bank effect. |
+| Stop and restart Redis | The proxy stayed live, readiness returned 503, and a new request was classified `not_sent`. Redis recovered the earlier confirmed operation from AOF. |
+| Isolate the bank with a NetworkPolicy | The rule blocked fresh traffic. A new request returned 503 `not_sent`. An already-applied ambiguous operation resolved after the rule was removed and kept one bank effect. |
+| Delay a bank response past the route timeout | The client received 202. Limbo later confirmed the operation with one bank effect. |
+
+The local qualification cluster is `limbo-release` with kubeconfig `out/limbo-release.kubeconfig`. The Go 1.26.12 deployment passed the demo and chaos checks again. The workspace retains `out/kind-demo-126.log` and `out/kind-chaos-126.log`.
+
+## Acceptance status
+
+| Check | Result |
+|---|---|
+| AC-1 keyed benchmark | Passed all three seeds. |
+| AC-2 blind route | Passed all three seeds with zero replays. |
+| AC-3 crash matrix | Passed all 429 schedules and caught four of four mutants. |
+| AC-4 kind demo | Passed locally. All four kind chaos scenarios passed. |
+| AC-5 happy-path p95 | Measured and reported. The 3 ms performance target was missed. |
+| AC-6 CI | The workflow is configured. Local formatting, vet, integration, and race checks passed. Hosted execution remains unverified because the source stayed local. |
