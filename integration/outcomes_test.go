@@ -60,6 +60,46 @@ func TestAcceptedOperationContinuesAfterClientCancel(t *testing.T) {
 	}
 }
 
+func TestBodyLimitPreservesDefinitiveOutcome(t *testing.T) {
+	for _, tt := range []struct {
+		status  int
+		outcome string
+		state   fsm.State
+	}{
+		{http.StatusCreated, "confirmed", fsm.Confirmed},
+		{http.StatusPaymentRequired, "failed", fsm.Failed},
+	} {
+		t.Run(tt.outcome, func(t *testing.T) {
+			store, _, _ := redisStore(t)
+			var sends atomic.Int32
+			bank := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				sends.Add(1)
+				w.Header().Set("Content-Type", "text/plain")
+				w.WriteHeader(tt.status)
+				_, _ = fmt.Fprint(w, strings.Repeat("x", (1<<20)+1))
+			}))
+			defer bank.Close()
+			handler := testProxy(t, bank.URL, store)
+			first := call(handler, "large", "{}")
+			retry := call(handler, "large", "{}")
+			for _, response := range []*httptest.ResponseRecorder{first, retry} {
+				if response.Code != tt.status || response.Header().Get("X-Limbo-Outcome") != tt.outcome ||
+					response.Header().Get("Content-Type") != "application/json" ||
+					!strings.Contains(response.Body.String(), "upstream_response_too_large") || response.Body.Len() > 256 {
+					t.Fatalf("status=%d outcome=%s type=%s bytes=%d", response.Code,
+						response.Header().Get("X-Limbo-Outcome"), response.Header().Get("Content-Type"), response.Body.Len())
+				}
+			}
+			op, err := store.GetByKey(t.Context(), "charge", "large")
+			if err != nil || op.State != tt.state || sends.Load() != 1 ||
+				retry.Header().Get("X-Limbo-Replayed") != "true" {
+				t.Fatalf("state=%s sends=%d replayed=%s err=%v", op.State, sends.Load(),
+					retry.Header().Get("X-Limbo-Replayed"), err)
+			}
+		})
+	}
+}
+
 func TestSameKeyDoesNotSendTwice(t *testing.T) {
 	store, _, _ := redisStore(t)
 	var sends atomic.Int32

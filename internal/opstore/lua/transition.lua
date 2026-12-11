@@ -1,5 +1,5 @@
 local current = redis.call('HMGET', KEYS[1], 'state', 'attempt', 'version', 'binding',
-    'reason', 'ledger', 'bucket', 'unknown_since_ms', 'deadline_ms', 'lease_ms')
+    'reason', 'ledger', 'bucket', 'unknown_since_ms', 'deadline_ms', 'lease_ms', 'route', 'created_ms')
 if current[1] ~= ARGV[2] or current[2] ~= ARGV[3] or current[3] ~= ARGV[4] then
     return 0
 end
@@ -28,6 +28,15 @@ redis.call('HSET', KEYS[1], 'state', to, 'version', version, 'reason', ARGV[6],
 redis.call('HDEL', KEYS[1], 'job_id')
 redis.call('ZREM', KEYS[2], ARGV[1])
 redis.call('ZREM', KEYS[6], ARGV[1])
+local routeIndex = KEYS[9] .. ':route:' .. current[11]
+local expiryMember = current[11] .. ':' .. ARGV[1]
+if current[1] ~= to then
+    redis.call('ZREM', KEYS[9] .. ':state:' .. current[1], ARGV[1])
+    redis.call('ZREM', routeIndex .. ':' .. current[1], ARGV[1])
+end
+redis.call('ZADD', KEYS[9] .. ':state:' .. to, current[12], ARGV[1])
+redis.call('ZADD', routeIndex, current[12], ARGV[1])
+redis.call('ZADD', routeIndex .. ':' .. to, current[12], ARGV[1])
 local bucket = 'non_terminal'
 if to == 'UNKNOWN' then
     redis.call('HDEL', KEYS[1], 'owner')
@@ -37,6 +46,7 @@ if to == 'UNKNOWN' then
         'due_ms', math.min(deadline, now + options.delay_ms))
     redis.call('SADD', KEYS[3], ARGV[1])
 elseif to == 'INFLIGHT' then
+    redis.call('ZREM', KEYS[9] .. ':expiry', expiryMember)
     redis.call('HSET', KEYS[1], 'owner', options.owner)
     redis.call('SREM', KEYS[3], ARGV[1])
     redis.call('PERSIST', KEYS[1])
@@ -63,12 +73,13 @@ else
         else bucket = 'failed_definitive' end
     else
         bucket = 'unresolved'
-        redis.call('XADD', KEYS[8], '*', 'id', ARGV[1], 'attempt', attempt,
+        redis.call('XADD', KEYS[8], 'MAXLEN', '~', 10000, '*', 'id', ARGV[1], 'attempt', attempt,
             'version', version, 'reason', ARGV[6], 'ts_ms', now)
     end
     redis.call('SREM', KEYS[3], ARGV[1])
     redis.call('PEXPIRE', KEYS[1], ARGV[9])
     redis.call('PEXPIRE', current[4], ARGV[9])
+    redis.call('ZADD', KEYS[9] .. ':expiry', now + tonumber(ARGV[9]), expiryMember)
 end
 if options.progress then
     redis.call('HSET', KEYS[1], 'probes', options.progress.probes,
@@ -79,7 +90,7 @@ if current[6] and current[7] and current[7] ~= bucket and redis.call('EXISTS', c
     redis.call('HINCRBY', current[6], bucket, 1)
     redis.call('HSET', KEYS[1], 'bucket', bucket)
 end
-redis.call('XADD', KEYS[4], '*', 'id', ARGV[1], 'from', current[1],
+redis.call('XADD', KEYS[4], 'MAXLEN', '~', 100000, '*', 'id', ARGV[1], 'from', current[1],
     'to', to, 'attempt', attempt, 'version', version, 'reason', ARGV[6], 'ts_ms', now, 'resolved_by', ARGV[7],
     'actor', options.actor or '', 'note', options.note or '')
 redis.call('XADD', KEYS[5], '*', 'from', current[1], 'to', to, 'attempt', attempt,

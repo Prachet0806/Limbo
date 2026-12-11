@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -72,16 +73,29 @@ func (s *Store) ReadJob(ctx context.Context, worker string) (*Job, error) {
 	if len(streams) == 0 || len(streams[0].Messages) == 0 {
 		return nil, nil
 	}
-	return parseJob(streams[0].Messages[0])
+	message := streams[0].Messages[0]
+	job, err := parseJob(message)
+	if err != nil {
+		return nil, s.discardJob(ctx, message.ID)
+	}
+	return job, nil
 }
 
 func parseJob(message redis.XMessage) (*Job, error) {
 	id, ok := message.Values["id"].(string)
 	version, err := strconv.Atoi(fmt.Sprint(message.Values["version"]))
-	if !ok || id == "" || err != nil {
+	if !ok || id == "" || err != nil || version < 1 {
 		return nil, errors.New("invalid probe stream message")
 	}
 	return &Job{ID: message.ID, OpID: id, Version: version}, nil
+}
+
+func (s *Store) discardJob(ctx context.Context, id string) error {
+	if err := s.Ack(ctx, Job{ID: id}); err != nil {
+		return fmt.Errorf("discard malformed probe stream entry %s: %w", id, err)
+	}
+	slog.Warn("discarded malformed probe stream entry", "stream_id", id)
+	return nil
 }
 
 func (s *Store) Ack(ctx context.Context, job Job) error {
@@ -100,6 +114,7 @@ func (s *Store) Sweep(ctx context.Context, cursor string) (string, []string, err
 	}
 	results, err := sweepScript.Run(ctx, s.db, []string{
 		s.prefix + "leases", s.prefix + "unknown", s.prefix + "due", s.stream(),
+		s.prefix + "operations", s.prefix + "events", s.prefix + "dlq",
 	}, s.prefix, cursor, mode).StringSlice()
 	if err != nil {
 		return cursor, nil, err
@@ -115,14 +130,16 @@ func (s *Store) Reclaim(ctx context.Context, consumer, cursor string, minIdle ti
 		return cursor, nil, err
 	}
 	jobs := make([]Job, 0, len(items))
+	var discardErr error
 	for _, item := range items {
-		job, err := parseJob(item)
-		if err != nil {
-			return cursor, nil, err
+		job, parseErr := parseJob(item)
+		if parseErr != nil {
+			discardErr = errors.Join(discardErr, s.discardJob(ctx, item.ID))
+			continue
 		}
 		jobs = append(jobs, *job)
 	}
-	return next, jobs, nil
+	return next, jobs, discardErr
 }
 
 func (s *Store) Time(ctx context.Context) (time.Time, error) {

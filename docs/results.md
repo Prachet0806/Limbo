@@ -31,6 +31,14 @@ The Go 1.26.12 Linux crash matrix passed 429 clean schedules and verified all 79
 
 Local formatting, module verification, vet, integration, and native Windows race checks passed. Govulncheck v1.10.0 reported zero affected symbols and zero affected imported packages. It recorded one standard-library advisory at module level for an unused path. [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)
 
+### Replay crash regression
+
+The seed-22 pair `after_absent_before_replay → after_replay_before_persist` could reach recovery after the crash fixture's three-second deadline, which starts at the first `UNKNOWN` transition. A controlled delay reproduced the failure. The replay applied once, the lease expired at +3,140 ms, and the resolver reported `UNRESOLVED` with `resolution_exhausted` at +3,169 ms.
+
+The replay fixture now allows six seconds for recovery, and the oracle observes for up to seven seconds after the final restart. The driver submits one operation per required hit and waits for the first operation to settle before testing a second hit. The delayed-restart regression checks that the replay applied exactly once and reaches `CONFIRMED` after the old deadline.
+
+The full rerun at the original concurrency of eight workers passed 429/429 schedules, verified 792/792 process exits, and caught 4/4 mutants while five integration-suite runs shared the same Redis instance. [Crash report](../out/replay-crash-report.md)
+
 ## kind and chaos
 
 `make demo` ran on kind v0.31.0 with Kubernetes v1.35.0. It ran 1,000 calls per route, produced zero duplicates on all three, and printed a ledger with zero non-terminal operations. Redis reported `appendonly yes` and `appendfsync always` and used a persistent volume.

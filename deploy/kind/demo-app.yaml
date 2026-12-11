@@ -25,7 +25,7 @@ spec:
         - name: limbo
           image: limbo-dev/proxy:local
           imagePullPolicy: Never
-          args: ["-config", "/etc/limbo/policy.yaml", "-redis", "redis:6379", "-admin-listen", ":9090"]
+          args: ["-config", "/etc/limbo/policy.yaml", "-redis", "redis:6379", "-listen", "127.0.0.1:8080", "-admin-listen", ":9090"]
           envFrom:
             - secretRef: {name: limbo-demo-credentials}
           ports:

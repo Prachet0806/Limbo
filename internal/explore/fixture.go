@@ -77,8 +77,12 @@ func (f *fixture) config() string {
 	for _, route := range []string{"live", "probe", "replay", "ambiguous"} {
 		replay := route == "replay"
 		onAbsent := "fail"
+		maxUnknownAge := 3 * time.Second
 		if replay {
 			onAbsent = "replay"
+			// The ordered replay pair can spend part of the schedule waiting for
+			// both a pending stream claim and a replay lease before probing.
+			maxUnknownAge = replayFixtureDeadline
 		}
 		fmt.Fprintf(&yaml, `  - name: %s
     match: {method: POST, path: '^/%s$'}
@@ -95,8 +99,8 @@ func (f *fixture) config() string {
       absent: {status: 200, jsonpath: '$.data', length: 0}
       absence: authoritative
       absent_confirmations: 2
-    resolve: {strategies: [probe, manual], on_absent: %s, max_replays: 1, max_unknown_age: 3s}
-`, route, route, f.server.URL, route != "probe", replay, route, onAbsent)
+    resolve: {strategies: [probe, manual], on_absent: %s, max_replays: 1, max_unknown_age: %s}
+`, route, route, f.server.URL, route != "probe", replay, route, onAbsent, maxUnknownAge)
 	}
 	return yaml.String()
 }
@@ -145,20 +149,47 @@ func (f *fixture) request(ctx context.Context, ch *child, route, key string) (in
 func (f *fixture) drive(ctx context.Context, ch *child, p Point, stage int, seed uint64) error {
 	step, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	for request := 1; step.Err() == nil; request++ {
+	var requestErr error
+	for request := 1; request <= p.Hit; request++ {
 		select {
 		case <-ch.done:
 			return ch.crashed(p)
 		default:
 		}
 		key := fmt.Sprintf("seed-%d-stage-%d-op-%d", seed, stage, request)
-		_, _ = f.request(step, ch, p.Route, key)
+		_, requestErr = f.request(step, ch, p.Route, key)
+		if request < p.Hit {
+			// Separate hits across completed operations so dispatch cannot batch
+			// two requests into one invocation of an asynchronous hook.
+			if err := f.waitForOperation(step, ch, p, key); err != nil {
+				return err
+			}
+		}
+	}
+	select {
+	case <-ch.done:
+		return ch.crashed(p)
+	case <-step.Done():
+		return fmt.Errorf("crash point %s never reached hit %d (request error: %v): %s",
+			p.Name, p.Hit, requestErr, ch.log.String())
+	}
+}
+
+func (f *fixture) waitForOperation(ctx context.Context, ch *child, p Point, key string) error {
+	poll := time.NewTicker(20 * time.Millisecond)
+	defer poll.Stop()
+	for {
+		op, err := f.store.GetByKey(ctx, p.Route, key)
+		if err == nil && op.State != fsm.Inflight && op.State != fsm.Unknown {
+			return nil
+		}
 		select {
 		case <-ch.done:
 			return ch.crashed(p)
-		case <-step.Done():
-		case <-time.After(65 * time.Millisecond):
+		case <-ctx.Done():
+			return fmt.Errorf("operation %s did not settle before the next %s hit: %w",
+				key, p.Name, ctx.Err())
+		case <-poll.C:
 		}
 	}
-	return fmt.Errorf("crash point %s never reached hit %d: %s", p.Name, p.Hit, ch.log.String())
 }

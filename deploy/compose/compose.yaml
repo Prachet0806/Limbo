@@ -41,7 +41,7 @@ services:
       context: ../..
       args:
         COMMAND: limbo
-    command: ["-config", "/etc/limbo/policy.yaml", "-redis", "redis:6379", "-admin-listen", ":9090"]
+    command: ["-config", "/etc/limbo/policy.yaml", "-redis", "redis:6379", "-listen", ":8080", "-admin-listen", ":9090"]
     environment:
       LIMBO_ADMIN_TOKEN: ${LIMBO_ADMIN_TOKEN:-limbo-local-demo}
       LIMBO_BODY_KEY: ${LIMBO_BODY_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}

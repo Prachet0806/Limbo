@@ -207,7 +207,7 @@ func (s *Store) Change(ctx context.Context, operation Operation, event fsm.Event
 	}
 	version, err := transitionScript.Run(ctx, s.db, []string{
 		s.op(operation.ID), s.prefix + "leases", s.prefix + "unknown", s.prefix + "events", s.history(operation.ID),
-		s.prefix + "due", s.body(operation.ID), s.prefix + "dlq",
+		s.prefix + "due", s.body(operation.ID), s.prefix + "dlq", s.prefix + "operations",
 	}, operation.ID, string(operation.State), operation.Attempt, operation.Version,
 		string(to), reason, by, string(body), s.terminalTTL.Milliseconds(), string(params), options.Body.Encrypted).Int()
 	if err != nil {

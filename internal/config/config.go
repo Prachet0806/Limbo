@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -98,8 +99,14 @@ func (r *Route) validate() error {
 	if !httpToken.MatchString(r.Match.Method) || r.Match.Path == "" {
 		return errors.New("method and path are required")
 	}
+	path := r.Match.Path
+	beforeEnd := strings.TrimSuffix(path, "$")
+	escapes := len(beforeEnd) - len(strings.TrimRight(beforeEnd, `\`))
+	if !strings.HasPrefix(path, "^") || beforeEnd == path || escapes%2 != 0 {
+		return errors.New("match.path must start with ^ and end with an unescaped $")
+	}
 	var err error
-	if r.path, err = regexp.Compile(r.Match.Path); err != nil {
+	if r.path, err = regexp.Compile("^(?:" + path + ")$"); err != nil {
 		return err
 	}
 	base, err := url.Parse(r.Upstream.URL)

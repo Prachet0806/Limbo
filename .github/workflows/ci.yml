@@ -33,5 +33,6 @@ jobs:
           LIMBO_REDIS_TEST: localhost:6379
       - run: |
           go build -tags failpoints -o /tmp/limbo-tagged ./cmd/limbo
+          LIMBO_REDIS_TEST=localhost:6379 LIMBO_EXPLORE_PROXY=/tmp/limbo-tagged go test ./internal/explore -run '^TestReplayConfirmsAfterDelayedRestart$'
           go run ./cmd/limbo-explore -proxy /tmp/limbo-tagged -smoke -mutants
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

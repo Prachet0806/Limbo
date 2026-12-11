@@ -65,11 +65,9 @@ func (r *Resolver) reclaim(ctx context.Context, consumer string) {
 		if err != nil && ctx.Err() == nil {
 			log.Printf("reclaim probe jobs: %v", err)
 		}
-		if err == nil {
-			cursor = next
-			for _, job := range jobs {
-				r.process(ctx, job)
-			}
+		cursor = next
+		for _, job := range jobs {
+			r.process(ctx, job)
 		}
 		wait(ctx, 80*time.Millisecond)
 	}

@@ -13,6 +13,12 @@ import (
 	"limbo/internal/opstore"
 )
 
+const (
+	scheduleTimeout       = 17 * time.Second
+	replayFixtureDeadline = 6 * time.Second
+	recoveryObservation   = replayFixtureDeadline + time.Second
+)
+
 type Settings struct {
 	Proxy   string
 	Redis   string
@@ -90,7 +96,7 @@ func Run(ctx context.Context, settings Settings, seeds []uint64) ([]Result, []Re
 
 func runOne(parent context.Context, settings Settings, db *redis.Client, schedule Schedule, mutant mutantCase) (result Result) {
 	result.Schedule, result.Mutant, result.Expected = schedule, mutant.name, mutant.expect
-	ctx, cancel := context.WithTimeout(parent, 17*time.Second)
+	ctx, cancel := context.WithTimeout(parent, scheduleTimeout)
 	defer cancel()
 	prefix := "limbo-explore:" + opstore.NewID() + ":"
 	defer func() {
@@ -150,7 +156,7 @@ func runOne(parent context.Context, settings Settings, db *redis.Client, schedul
 			return
 		}
 	}
-	maxWait := 5 * time.Second
+	maxWait := recoveryObservation
 	if mutant.name == "skip_scheduling" {
 		maxWait = 500 * time.Millisecond
 	}

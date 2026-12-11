@@ -78,12 +78,18 @@ func (f *fixture) inspect(ctx context.Context, maxWait time.Duration) ([]Violati
 				fail("O5", "%s is FAILED/not_applied with an effect", ref)
 			}
 		}
-		if operation.Route == "replay" && operation.Replays > 0 && effects[ref] > 0 && operation.State != fsm.Confirmed {
-			fail("O5", "%s had an applied replay without subsequent confirmation", ref)
-		}
 		history, err := f.store.History(ctx, operation.ID)
 		if err != nil {
 			return nil, err
+		}
+		if operation.Route == "replay" && operation.Replays > 0 && effects[ref] > 0 && operation.State != fsm.Confirmed {
+			steps := make([]string, 0, len(history))
+			for _, entry := range history {
+				when, _ := strconv.ParseInt(fmt.Sprint(entry["ts_ms"]), 10, 64)
+				steps = append(steps, fmt.Sprintf("%s/%s@%+dms", entry["to"], entry["reason"], when-operation.UnknownMS))
+			}
+			fail("O5", "%s ended in %s (%s) after an applied replay; deadline +%dms from first UNKNOWN; history %s",
+				ref, operation.State, operation.Reason, operation.DeadlineMS-operation.UnknownMS, strings.Join(steps, " → "))
 		}
 		for i, entry := range history {
 			version, _ := strconv.Atoi(fmt.Sprint(entry["version"]))

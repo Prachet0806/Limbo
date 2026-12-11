@@ -11,6 +11,10 @@
 
 `GET /healthz` checks the process. `GET /readyz` checks Redis. The other admin endpoints require the bearer token. A manual decision is attributed to the configured admin token credential and requires an audit reason.
 
+Operation lists are ordered by creation time, newest first. Terminal operation records and their detailed history expire after seven days. The sweeper removes their index entries and backfills indexes for existing namespaces in batches during upgrades. Shared event and dead-letter streams retain approximately 100,000 and 10,000 entries, respectively.
+
+Limbo classifies a received upstream status using the route policy even if its body exceeds 1 MiB or cannot be read completely. For definitive outcomes, the client and a same-key retry receive the original status with a small JSON error explaining why the original body is unavailable.
+
 ```sh
 curl -H "Authorization: Bearer $LIMBO_ADMIN_TOKEN" http://127.0.0.1:9090/v1/ledger
 curl -H "Authorization: Bearer $LIMBO_ADMIN_TOKEN" http://127.0.0.1:9090/metrics

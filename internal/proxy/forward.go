@@ -3,7 +3,6 @@ package proxy
 import (
 	"bytes"
 	"context"
-	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -13,6 +12,7 @@ import (
 
 	"limbo/internal/config"
 	"limbo/internal/failpoint"
+	"limbo/internal/fsm"
 	"limbo/internal/opstore"
 )
 
@@ -69,14 +69,23 @@ func Forward(ctx context.Context, route *config.Route, client *http.Client, orig
 		return nil, err
 	}
 	defer response.Body.Close()
-	bytes, err := io.ReadAll(io.LimitReader(response.Body, responseLimit+1))
-	if err != nil {
-		return nil, err
+	result := &opstore.Response{Status: response.StatusCode, Header: endToEnd(response.Header)}
+	event, _, _ := Classify(route, result, nil)
+	if event == fsm.Ambiguous {
+		return result, nil
 	}
-	if len(bytes) > responseLimit {
-		return nil, errors.New("upstream response exceeds limit")
+	data, err := io.ReadAll(io.LimitReader(response.Body, responseLimit+1))
+	switch {
+	case len(data) > responseLimit:
+		result.Header = http.Header{"Content-Type": {"application/json"}}
+		result.Body = []byte(`{"error":{"code":"upstream_response_too_large","retryable":false}}`)
+	case err != nil:
+		result.Header = http.Header{"Content-Type": {"application/json"}}
+		result.Body = []byte(`{"error":{"code":"upstream_response_incomplete","retryable":false}}`)
+	default:
+		result.Body = data
 	}
-	return &opstore.Response{Status: response.StatusCode, Header: endToEnd(response.Header), Body: bytes}, nil
+	return result, nil
 }
 
 func endToEnd(headers http.Header) http.Header {

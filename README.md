@@ -67,6 +67,6 @@ stateDiagram-v2
 - Redis durably records an attempt before upstream forwarding in the AOF-always configuration. A dead owner's lease expires into `UNKNOWN`, and state updates compare the attempt and version.
 - A route can resolve automatically when its upstream honors keys or provides a suitable lookup. The blind route keeps ambiguous calls visible and moves them to `UNRESOLVED` for review.
 - An unkeyed replay needs explicit permission and authoritative absence. If the original effect appears late, an unkeyed replay can duplicate it. The ledger records those replay reservations separately.
-- The demo uses one Redis instance, HTTP/1.1 and JSON, with a separate token-protected admin listener. Redis loss beyond the configured AOF window, multi-region failover, and per-tenant isolation are outside the v1 guarantee.
+- Limbo requires standalone Redis. Its Lua scripts access dynamically derived keys, so Redis Cluster is unsupported. The demo uses HTTP/1.1 and JSON with a separate token-protected admin listener. Redis loss beyond the configured AOF window, multi-region failover, and per-tenant isolation are outside the v1 guarantee.
 
 See the [Compose route policy](deploy/compose/limbo.yaml) for a keyed route, a lookup-only route, and a route with neither upstream capability. The [implementation plan](docs/implementation-plan.md) records the release gates.

@@ -56,18 +56,55 @@ func (s *Store) History(ctx context.Context, id string) ([]map[string]any, error
 
 func (s *Store) List(ctx context.Context, state fsm.State, route string, limit int) ([]Operation, error) {
 	const batch = 128
-	operations := make([]Operation, 0, limit)
+	operations := make([]Operation, 0, min(max(0, limit), batch))
+	if limit <= 0 {
+		return operations, nil
+	}
+	index := s.prefix + "operations"
+	if state != "" || route != "" {
+		marker, err := s.db.Get(ctx, index+":indexed").Result()
+		if err != nil && !errors.Is(err, redis.Nil) {
+			return nil, err
+		}
+		if marker == "done" {
+			switch {
+			case route != "" && state != "":
+				index += ":route:" + route + ":" + string(state)
+			case route != "":
+				index += ":route:" + route
+			default:
+				index += ":state:" + string(state)
+			}
+		}
+	}
 	for offset := int64(0); ; offset += batch {
-		ids, err := s.db.ZRange(ctx, s.prefix+"operations", offset, offset+batch-1).Result()
+		ids, err := s.db.ZRevRange(ctx, index, offset, offset+batch-1).Result()
 		if err != nil {
 			return nil, err
 		}
-		for _, id := range ids {
-			operation, err := s.Get(ctx, id)
-			if errors.Is(err, ErrNotFound) {
+		if len(ids) == 0 {
+			return operations, nil
+		}
+		reads := make([]*redis.SliceCmd, 0, len(ids))
+		_, err = s.db.Pipelined(ctx, func(pipe redis.Pipeliner) error {
+			for _, id := range ids {
+				// The list never returns cached response bodies.
+				reads = append(reads, pipe.HMGet(ctx, s.op(id), "id", "route", "key", "request_hash",
+					"state", "attempt", "version", "created_ms", "updated_ms", "lease_ms", "owner",
+					"reason", "resolved_by", "unknown_since_ms", "deadline_ms", "due_ms", "job_id",
+					"probes", "absences", "strategy", "replays"))
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, read := range reads {
+			if read.Val()[0] == nil {
 				continue
 			}
-			if err != nil {
+			var operation Operation
+			if err := read.Scan(&operation); err != nil {
 				return nil, err
 			}
 			if (state == "" || operation.State == state) && (route == "" || operation.Route == route) {

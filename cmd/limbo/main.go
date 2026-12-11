@@ -26,7 +26,7 @@ import (
 
 func main() {
 	configPath := flag.String("config", "deploy/compose/limbo.yaml", "YAML policy path")
-	listen := flag.String("listen", ":8080", "client HTTP listen address")
+	listen := flag.String("listen", "127.0.0.1:8080", "client HTTP listen address")
 	adminListen := flag.String("admin-listen", "127.0.0.1:9090", "admin HTTP listen address")
 	statusBase := flag.String("status-base", "http://127.0.0.1:9090", "externally reachable admin origin")
 	redisAddr := flag.String("redis", "127.0.0.1:6379", "Redis address")
@@ -68,7 +68,11 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	go sched.New(store, policy.Routes, aead).Run(ctx)
+	resolverDone := make(chan struct{})
+	go func() {
+		defer close(resolverDone)
+		sched.New(store, policy.Routes, aead).Run(ctx)
+	}()
 	failures := make(chan error, len(servers))
 	addresses := make([]string, 0, len(servers))
 	for _, server := range servers {
@@ -87,9 +91,11 @@ func main() {
 			log.Print(err)
 		}
 	}
+	stop()
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	for _, server := range servers {
 		_ = server.Shutdown(shutdown)
 	}
+	<-resolverDone
 }
