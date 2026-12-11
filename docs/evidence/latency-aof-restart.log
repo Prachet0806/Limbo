@@ -1,0 +1,3 @@
+Redis acknowledged 128 INFLIGHT writes and 64 CONFIRMED writes with 7 multi-command pipelines
+137
+After Redis SIGKILL and AOF reload: recovered 64 INFLIGHT and 64 CONFIRMED records

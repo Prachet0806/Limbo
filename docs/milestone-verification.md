@@ -34,7 +34,7 @@ The test killed a compiled proxy after the bank applied the charge. The restarte
 
 The final Linux run passed **429/429 schedules** with **792/792 verified process exits** and **zero violations** on the clean builds. Seeds 11, 22, and 33 each covered 22 single-failpoint schedules and all 121 ordered pairs. Every requested crash produced the expected hook marker and exit status 137.
 
-All four mutants were caught by their expected oracle checks. The untagged proxy also passed the process-kill test with a failpoint configured in its environment, verifying that the hook stayed inactive in the production build. [Full local crash report](../out/crash-report.md).
+All four mutants were caught by their expected oracle checks. The untagged proxy also passed the process-kill test with a failpoint configured in its environment, verifying that the hook stayed inactive in the production build. [Full crash report](evidence/crash-report.md).
 
 The source passed Linux vet and integration checks and the native Windows race suite. See the [release results](results.md) for kind qualification and the hosted CI status.
 

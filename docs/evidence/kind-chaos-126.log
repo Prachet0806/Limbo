@@ -1,0 +1,17 @@
+bash deploy/kind/chaos.sh
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+pod "demo-app-574f567b97-zd8hm" force deleted from limbo-demo namespace
+Waiting for deployment "demo-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "demo-app" successfully rolled out
+PASS sidecar kill: lease expired through UNKNOWN, one effect
+statefulset.apps/redis scaled
+statefulset.apps/redis scaled
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+Waiting for deployment "demo-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "demo-app" successfully rolled out
+PASS Redis restart: unavailable request never forwarded, AOF state retained
+networkpolicy.networking.k8s.io/isolate-demo-bank created
+networkpolicy.networking.k8s.io "isolate-demo-bank" deleted from limbo-demo namespace
+PASS bank partition: traffic interrupted then restored (status=503 outcome=not_sent id=KNVQJ4J52THQF76UAR4GURWQA6)
+PASS slow bank: 202 resolved with one effect

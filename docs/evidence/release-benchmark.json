@@ -1,0 +1,825 @@
+{
+  "benchmark_runtime": "go1.26.12 linux/amd64, 8 visible CPUs",
+  "redis_durability": "appendonly yes; appendfsync always",
+  "concurrency": 50,
+  "correctness_passed": true,
+  "workload_cases": [
+    {
+      "route": "R1",
+      "seed": 11,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 962,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 976,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 3.42043,
+        "p95_ms": 10.59712,
+        "p99_ms": 20.973242
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 9767.661442946073
+    },
+    {
+      "route": "R1",
+      "seed": 11,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 0,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 976,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 3.197616,
+        "p95_ms": 10.655329,
+        "p99_ms": 18.638606
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 10382.204334487044
+    },
+    {
+      "route": "R1",
+      "seed": 11,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 0,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 976,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 976,
+      "additional_bank_sends": 976,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 31.682105,
+        "p95_ms": 50.065124,
+        "p99_ms": 64.770517
+      },
+      "resolution_latency": {
+        "p50_ms": 5176,
+        "p95_ms": 5811,
+        "p99_ms": 5835
+      },
+      "achieved_rps": 1465.0358745041358
+    },
+    {
+      "route": "R2",
+      "seed": 11,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 962,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 976,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.542864,
+        "p95_ms": 6.856658,
+        "p99_ms": 10.710105
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 14257.763752650035
+    },
+    {
+      "route": "R2",
+      "seed": 11,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 962,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 976,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.504466,
+        "p95_ms": 6.29412,
+        "p99_ms": 9.56616
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 14825.210362137119
+    },
+    {
+      "route": "R2",
+      "seed": 11,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 0,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 976,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 1,
+      "request_latency": {
+        "p50_ms": 30.134588,
+        "p95_ms": 45.034386,
+        "p99_ms": 52.253765
+      },
+      "resolution_latency": {
+        "p50_ms": 3429,
+        "p95_ms": 4087,
+        "p99_ms": 4119
+      },
+      "achieved_rps": 1558.5772872053385
+    },
+    {
+      "route": "R3",
+      "seed": 11,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 962,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 976,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.629635,
+        "p95_ms": 7.645733,
+        "p99_ms": 13.567372
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 13052.79118902762
+    },
+    {
+      "route": "R3",
+      "seed": 11,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 962,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 976,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.519981,
+        "p95_ms": 6.341793,
+        "p99_ms": 9.188547
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 14538.99764442795
+    },
+    {
+      "route": "R3",
+      "seed": 11,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9786,
+      "duplicate_effects": 0,
+      "unapplied_effects": 214,
+      "missing_operations": 0,
+      "applied_unconfirmed": 976,
+      "initially_unknown": 976,
+      "non_terminal": 0,
+      "unresolved": 976,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 28.82025,
+        "p95_ms": 41.649989,
+        "p99_ms": 49.904254
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 1648.4448936333695
+    },
+    {
+      "route": "R1",
+      "seed": 22,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 991,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 1019,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.503482,
+        "p95_ms": 6.570283,
+        "p99_ms": 9.873138
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 14781.619938955515
+    },
+    {
+      "route": "R1",
+      "seed": 22,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 1019,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.390187,
+        "p95_ms": 5.635794,
+        "p99_ms": 9.23295
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 15844.094490472024
+    },
+    {
+      "route": "R1",
+      "seed": 22,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 1019,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 1019,
+      "additional_bank_sends": 1019,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 30.408976,
+        "p95_ms": 46.734129,
+        "p99_ms": 60.249914
+      },
+      "resolution_latency": {
+        "p50_ms": 5407,
+        "p95_ms": 6203,
+        "p99_ms": 6239
+      },
+      "achieved_rps": 1537.677232941196
+    },
+    {
+      "route": "R2",
+      "seed": 22,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 991,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 1019,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.543187,
+        "p95_ms": 6.53724,
+        "p99_ms": 10.18029
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 14408.551198492121
+    },
+    {
+      "route": "R2",
+      "seed": 22,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 991,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 1019,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.425058,
+        "p95_ms": 5.747916,
+        "p99_ms": 8.702744
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 15300.574741609249
+    },
+    {
+      "route": "R2",
+      "seed": 22,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 1019,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 1,
+      "request_latency": {
+        "p50_ms": 29.760791,
+        "p95_ms": 45.296956,
+        "p99_ms": 56.913925
+      },
+      "resolution_latency": {
+        "p50_ms": 3725,
+        "p95_ms": 4248,
+        "p99_ms": 4275
+      },
+      "achieved_rps": 1581.681441566622
+    },
+    {
+      "route": "R3",
+      "seed": 22,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 991,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 1019,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 3.986768,
+        "p95_ms": 11.988809,
+        "p99_ms": 18.573913
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 8645.39299365957
+    },
+    {
+      "route": "R3",
+      "seed": 22,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 991,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 1019,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 2.879376,
+        "p95_ms": 7.359379,
+        "p99_ms": 11.038605
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 12719.515480991613
+    },
+    {
+      "route": "R3",
+      "seed": 22,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 1019,
+      "initially_unknown": 1019,
+      "non_terminal": 0,
+      "unresolved": 1019,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 35.433854,
+        "p95_ms": 60.2063,
+        "p99_ms": 80.092911
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 1295.2577666064542
+    },
+    {
+      "route": "R1",
+      "seed": 33,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 972,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 990,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 5.132954,
+        "p95_ms": 17.440131,
+        "p99_ms": 30.063155
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 6249.260548434031
+    },
+    {
+      "route": "R1",
+      "seed": 33,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 990,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 6.461709,
+        "p95_ms": 20.924262,
+        "p99_ms": 33.767917
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 5251.076725931144
+    },
+    {
+      "route": "R1",
+      "seed": 33,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 990,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 990,
+      "additional_bank_sends": 990,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 50.116767,
+        "p95_ms": 105.257168,
+        "p99_ms": 153.761986
+      },
+      "resolution_latency": {
+        "p50_ms": 7744,
+        "p95_ms": 11638,
+        "p99_ms": 12117
+      },
+      "achieved_rps": 881.53416915479
+    },
+    {
+      "route": "R2",
+      "seed": 33,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 972,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 990,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 3.911945,
+        "p95_ms": 12.859998,
+        "p99_ms": 22.998631
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 8548.838027573243
+    },
+    {
+      "route": "R2",
+      "seed": 33,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 972,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 990,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 3.04148,
+        "p95_ms": 8.480428,
+        "p99_ms": 13.328064
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 11471.849551318584
+    },
+    {
+      "route": "R2",
+      "seed": 33,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 990,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 1,
+      "request_latency": {
+        "p50_ms": 53.287741,
+        "p95_ms": 81.236133,
+        "p99_ms": 101.713629
+      },
+      "resolution_latency": {
+        "p50_ms": 7431,
+        "p95_ms": 8153,
+        "p99_ms": 8229
+      },
+      "achieved_rps": 882.5716944881368
+    },
+    {
+      "route": "R3",
+      "seed": 33,
+      "client": "C0",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 972,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 990,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 5.239586,
+        "p95_ms": 16.615238,
+        "p99_ms": 26.888864
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 6691.404834950845
+    },
+    {
+      "route": "R3",
+      "seed": 33,
+      "client": "C1",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 972,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 990,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 3.169467,
+        "p95_ms": 8.203904,
+        "p99_ms": 12.816185
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 11519.790753414854
+    },
+    {
+      "route": "R3",
+      "seed": 33,
+      "client": "C2",
+      "calls": 10000,
+      "applied_operations": 9802,
+      "duplicate_effects": 0,
+      "unapplied_effects": 198,
+      "missing_operations": 0,
+      "applied_unconfirmed": 990,
+      "initially_unknown": 990,
+      "non_terminal": 0,
+      "unresolved": 990,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 53.680005,
+        "p95_ms": 86.860653,
+        "p99_ms": 113.932726
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 857.9861104305911
+    }
+  ],
+  "happy_path": {
+    "target_rps": 500,
+    "direct": {
+      "route": "R1",
+      "seed": 11,
+      "client": "C1",
+      "calls": 5000,
+      "applied_operations": 5000,
+      "duplicate_effects": 0,
+      "unapplied_effects": 0,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 0.501377,
+        "p95_ms": 0.78494,
+        "p99_ms": 1.609917
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 500.0490067528529
+    },
+    "via_proxy": {
+      "route": "R1",
+      "seed": 11,
+      "client": "C2",
+      "calls": 5000,
+      "applied_operations": 5000,
+      "duplicate_effects": 0,
+      "unapplied_effects": 0,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 33.193209,
+        "p95_ms": 44.41899,
+        "p99_ms": 53.643825
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 498.39950924306845
+    },
+    "added_p95_ms": 43.63405,
+    "target_p95_ms": 3
+  }
+}

@@ -1,0 +1,254 @@
+bash deploy/kind/demo.sh
+Set kubectl context to "kind-limbo-release"
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 30B 0.0s
+#1 transferring dockerfile: 585B 0.1s done
+#1 DONE 0.2s
+
+#2 [internal] load metadata for gcr.io/distroless/static-debian12:nonroot
+#2 DONE 0.3s
+
+#3 [internal] load metadata for docker.io/limbo-local/go:1.26.12
+#3 DONE 0.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context:
+#4 transferring context: 60B 0.0s done
+#4 DONE 0.3s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [build 1/6] FROM docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c
+#6 resolve docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c 0.1s done
+#6 DONE 0.1s
+
+#7 [stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#7 resolve gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#7 resolve gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab 0.1s done
+#7 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 11.33kB 0.1s done
+#5 DONE 0.1s
+
+#6 [build 1/6] FROM docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c
+#6 DONE 0.4s
+
+#8 [build 2/6] WORKDIR /src
+#8 DONE 0.2s
+
+#9 [build 3/6] COPY go.mod go.sum ./
+#9 DONE 0.1s
+
+#10 [build 4/6] RUN --mount=type=cache,target=/go/pkg/mod go mod download
+#10 DONE 2.0s
+
+#11 [build 5/6] COPY . .
+#11 DONE 0.2s
+
+#12 [build 6/6] RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build     if [ "limbo" = bench ]; then package=./bench; else package="./cmd/limbo"; fi &&     CGO_ENABLED=0 go build -trimpath -o /bin/limbo "$package"
+#12 DONE 39.5s
+
+#7 [stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#7 CACHED
+
+#13 [stage-1 2/2] COPY --from=build /bin/limbo /bin/limbo
+#13 DONE 0.2s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 1.3s done
+#14 exporting manifest sha256:7e8a6ac4103a1c37ad95315dc38d96a6717d9900298481575bf8813b42a28580 0.1s done
+#14 exporting config sha256:d9fd3d9dd0a0a6d4164a8966f36cc820ea2f0d78621579320aca7188cf725873 0.1s done
+#14 naming to docker.io/limbo-dev/proxy:local done
+#14 unpacking to docker.io/limbo-dev/proxy:local
+#14 unpacking to docker.io/limbo-dev/proxy:local 0.3s done
+#14 DONE 1.7s
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 585B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for gcr.io/distroless/static-debian12:nonroot
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/limbo-local/go:1.26.12
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 60B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [build 1/6] FROM docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c
+#6 resolve docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c
+#6 ...
+
+#7 [stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#7 resolve gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab 0.1s done
+#7 DONE 0.1s
+
+#6 [build 1/6] FROM docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c
+#6 resolve docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c 0.1s done
+#6 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 4.21kB 0.0s done
+#5 DONE 0.1s
+
+#8 [build 2/6] WORKDIR /src
+#8 CACHED
+
+#9 [build 3/6] COPY go.mod go.sum ./
+#9 CACHED
+
+#10 [build 4/6] RUN --mount=type=cache,target=/go/pkg/mod go mod download
+#10 CACHED
+
+#11 [build 5/6] COPY . .
+#11 CACHED
+
+#12 [build 6/6] RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build     if [ "ledgerbank" = bench ]; then package=./bench; else package="./cmd/ledgerbank"; fi &&     CGO_ENABLED=0 go build -trimpath -o /bin/limbo "$package"
+#12 DONE 2.6s
+
+#7 [stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#7 CACHED
+
+#13 [stage-1 2/2] COPY --from=build /bin/limbo /bin/limbo
+#13 DONE 0.1s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 0.9s done
+#14 exporting manifest sha256:965df4bd5ec24a2530e816fa1e9189de34bbde6a24f73845492ab63b3c9ecb6d 0.1s done
+#14 exporting config sha256:a6b9d6d54b85c9e23dc36c54dfab3f869cae71049c81f1424b1003657eeea635 0.1s done
+#14 naming to docker.io/limbo-dev/ledgerbank:local
+#14 naming to docker.io/limbo-dev/ledgerbank:local 0.0s done
+#14 unpacking to docker.io/limbo-dev/ledgerbank:local
+#14 unpacking to docker.io/limbo-dev/ledgerbank:local 0.2s done
+#14 DONE 1.3s
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 585B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/limbo-local/go:1.26.12
+#2 DONE 0.1s
+
+#3 [internal] load metadata for gcr.io/distroless/static-debian12:nonroot
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 60B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#6 resolve gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab 0.1s done
+#6 DONE 0.1s
+
+#7 [build 1/6] FROM docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c
+#7 resolve docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c
+#7 resolve docker.io/limbo-local/go:1.26.12@sha256:8b24d3f9db8d44aa3ab421101d149aac14fc075733b6e6699d014dac410da07c 0.1s done
+#7 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 4.21kB 0.0s done
+#5 DONE 0.0s
+
+#8 [build 4/6] RUN --mount=type=cache,target=/go/pkg/mod go mod download
+#8 CACHED
+
+#9 [build 2/6] WORKDIR /src
+#9 CACHED
+
+#10 [build 3/6] COPY go.mod go.sum ./
+#10 CACHED
+
+#11 [build 5/6] COPY . .
+#11 CACHED
+
+#12 [build 6/6] RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build     if [ "bench" = bench ]; then package=./bench; else package="./cmd/bench"; fi &&     CGO_ENABLED=0 go build -trimpath -o /bin/limbo "$package"
+#12 DONE 2.3s
+
+#6 [stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#6 CACHED
+
+#13 [stage-1 2/2] COPY --from=build /bin/limbo /bin/limbo
+#13 DONE 0.1s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 1.0s done
+#14 exporting manifest sha256:3797e93da764086e435fb13dff5154bc549b42c38ddf4e6b02cfd6000c7bd794 0.1s done
+#14 exporting config sha256:90e51c9251bb6cf9c5bda5286638e5fbd862b70def295e53b52231d5dd355bd3 0.1s done
+#14 naming to docker.io/limbo-dev/bench:local
+#14 naming to docker.io/limbo-dev/bench:local done
+#14 unpacking to docker.io/limbo-dev/bench:local
+#14 unpacking to docker.io/limbo-dev/bench:local 0.2s done
+#14 DONE 1.4s
+namespace/limbo-demo unchanged
+namespace/limbo-demo unchanged
+configmap/limbo-policy-76bmbk464b unchanged
+service/bank unchanged
+service/bank-blind unchanged
+service/bank-lookup unchanged
+service/redis unchanged
+deployment.apps/bank unchanged
+deployment.apps/bank-blind unchanged
+deployment.apps/bank-lookup unchanged
+deployment.apps/demo-app unchanged
+statefulset.apps/redis configured
+deployment.apps/bank restarted
+deployment.apps/bank-lookup restarted
+deployment.apps/bank-blind restarted
+deployment.apps/demo-app restarted
+partitioned roll out complete: 1 new pods have been updated...
+Waiting for deployment "bank" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "bank" rollout to finish: 1 old replicas are pending termination...
+deployment "bank" successfully rolled out
+deployment "bank-lookup" successfully rolled out
+deployment "bank-blind" successfully rolled out
+deployment "demo-app" successfully rolled out
+appendonly
+yes
+appendfsync
+always
+
+bank route
+{
+  "calls": 1000,
+  "applied_operations": 1000,
+  "duplicate_effects": 0,
+  "unapplied": 0,
+  "unknown": 99
+}
+
+lookup route
+{
+  "calls": 1000,
+  "applied_operations": 981,
+  "duplicate_effects": 0,
+  "unapplied": 19,
+  "unknown": 103
+}
+
+blind route
+{
+  "calls": 1000,
+  "applied_operations": 981,
+  "duplicate_effects": 0,
+  "unapplied": 19,
+  "unknown": 103
+}
+status=200 outcome= id=
+{"resolution":"creation_hour","routes":{"blind":{"confirmed_live":2629,"created":3000,"failed_definitive":61,"non_terminal":0,"unresolved":310},"charge":{"confirmed_key_replay":310,"confirmed_live":2693,"confirmed_probe":1,"created":3005,"dedupe_hits":2,"failed_not_applied":1,"non_terminal":0},"lookup":{"confirmed_live":2629,"confirmed_probe":310,"created":3000,"failed_definitive":61,"non_terminal":0}},"window":"1h0m0s"}

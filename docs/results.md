@@ -23,7 +23,7 @@ The comparison ran 5,000 successful calls in each arm with a scheduled rate of 5
 
 **Added p95 was 43.63 ms.** An earlier Go 1.25.0 run measured 24.10 ms added p95. Both missed the 3 ms target in this environment. Added p95 here means the difference between the two independently sampled p95 values.
 
-The raw local report at `out/release-benchmark.json` contains 27 workload cells, request and resolution latency quantiles, probes per resolved call, bank send counts, and the correctness gate. Review it in a terminal with `go run ./bench -summary out/release-benchmark.json`.
+The [raw report](evidence/release-benchmark.json) contains 27 workload cells, request and resolution latency quantiles, probes per resolved call, bank send counts, and the correctness gate. Review it in a terminal with `go run ./bench -summary docs/evidence/release-benchmark.json`.
 
 ### AOF latency profiling
 
@@ -39,9 +39,9 @@ Limbo can pipeline pending writes from concurrent operations through one worker 
 
 Batching reduced added p95 in the slowest Compose run and increased it in the other two. On a dedicated disk-backed Redis instance, two alternating pairs measured 30.32 and 33.18 ms unbatched, versus 25.67 and 27.17 ms batched. Batching remains opt-in because its effect depends on the Redis environment. Neither path reached 3 ms. All six Compose runs applied and confirmed all 5,000 proxied operations with zero missing records or duplicate effects.
 
-A separate durability check sent 128 begin writes and 64 terminal writes, observed seven multi-command pipelines, then killed Redis with SIGKILL. Redis reloaded all 128 records from its persistent AOF. The 64 in-flight records and 64 confirmed records each retained their expected state and version. [Restart log](../out/latency-aof-restart.log)
+A separate durability check sent 128 begin writes and 64 terminal writes, observed seven multi-command pipelines, then killed Redis with SIGKILL. Redis reloaded all 128 records from its persistent AOF. The 64 in-flight records and 64 confirmed records each retained their expected state and version. [Restart log](evidence/latency-aof-restart.log)
 
-With batching enabled, the eight-worker crash matrix passed all 429 schedules, verified all 792 exits, and caught all four mutants. [Crash report](../out/latency-crash-report.md)
+With batching enabled, the eight-worker crash matrix passed all 429 schedules, verified all 792 exits, and caught all four mutants. [Crash report](evidence/crash-report.md)
 
 Run the same 500 requests/s comparison with 5,000 calls per arm and 50 clients:
 
@@ -52,7 +52,7 @@ go run ./bench -latency-only -write-batch > out/latency-optimized.json
 
 ## Crash and build checks
 
-The Go 1.26.12 Linux crash matrix passed 429 clean schedules and verified all 792 requested exits across seeds 11, 22, and 33. All four deliberate regressions triggered their expected oracle. See the [crash report](../out/release-crash-report-126.md) and [milestone verification](milestone-verification.md).
+The Go 1.26.12 Linux crash matrix passed 429 clean schedules and verified all 792 requested exits across seeds 11, 22, and 33. All four deliberate regressions triggered their expected oracle. See the [crash report](evidence/crash-report.md) and [milestone verification](milestone-verification.md).
 
 Local formatting, module verification, vet, integration, and native Windows race checks passed. Govulncheck v1.10.0 reported zero affected symbols and zero affected imported packages. It recorded one standard-library advisory at module level for an unused path. [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)
 
@@ -62,7 +62,7 @@ The seed-22 pair `after_absent_before_replay → after_replay_before_persist` co
 
 The replay fixture now allows six seconds for recovery, and the oracle observes for up to seven seconds after the final restart. The driver submits one operation per required hit and waits for the first operation to settle before testing a second hit. The delayed-restart regression checks that the replay applied exactly once and reaches `CONFIRMED` after the old deadline.
 
-The full rerun at the original concurrency of eight workers passed 429/429 schedules, verified 792/792 process exits, and caught 4/4 mutants while five integration-suite runs shared the same Redis instance. [Crash report](../out/replay-crash-report.md)
+The full rerun at the original concurrency of eight workers passed 429/429 schedules, verified 792/792 process exits, and caught 4/4 mutants while five integration-suite runs shared the same Redis instance. [Crash report](evidence/crash-report.md)
 
 ## kind and chaos
 
@@ -75,7 +75,7 @@ The full rerun at the original concurrency of eight workers passed 429/429 sched
 | Isolate the bank with a NetworkPolicy | The rule blocked fresh traffic. A new request returned 503 `not_sent`. An already-applied ambiguous operation resolved after the rule was removed and kept one bank effect. |
 | Delay a bank response past the route timeout | The client received 202. Limbo later confirmed the operation with one bank effect. |
 
-The local qualification cluster is `limbo-release` with kubeconfig `out/limbo-release.kubeconfig`. The Go 1.26.12 deployment passed the demo and chaos checks again. The workspace retains `out/kind-demo-126.log` and `out/kind-chaos-126.log`.
+The local qualification cluster is `limbo-release` with kubeconfig `out/limbo-release.kubeconfig`. The Go 1.26.12 deployment passed the demo and chaos checks again. See the [demo log](evidence/kind-demo-126.log) and [chaos log](evidence/kind-chaos-126.log).
 
 ## Acceptance status
 
