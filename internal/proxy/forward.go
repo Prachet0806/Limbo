@@ -72,6 +72,8 @@ func Forward(ctx context.Context, route *config.Route, client *http.Client, orig
 	result := &opstore.Response{Status: response.StatusCode, Header: endToEnd(response.Header)}
 	event, _, _ := Classify(route, result, nil)
 	if event == fsm.Ambiguous {
+		// Drain a small body so the keep-alive connection can be reused during 5xx bursts.
+		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4<<10))
 		return result, nil
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, responseLimit+1))
