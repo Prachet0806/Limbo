@@ -52,7 +52,7 @@ go run ./bench -latency-only -write-batch > out/latency-optimized.json
 
 ## Crash and build checks
 
-The Go 1.26.12 Linux crash matrix passed 429 clean schedules and verified all 792 requested exits across seeds 11, 22, and 33. All four deliberate regressions triggered their expected oracle. See the [crash report](evidence/crash-report.md) and [milestone verification](milestone-verification.md).
+The Go 1.26.12 Linux crash matrix passed 429 clean schedules and verified all 792 requested exits across seeds 11, 22, and 33. All four deliberate regressions triggered their expected oracle. See the [crash report](evidence/crash-report.md) and [milestone verification](milestone-verification.md). The report lists only the seeded schedules and pass counts, with no timings, so every passing run writes the same file. The release, write-batching and replay reruns each produced this identical report.
 
 Local formatting, module verification, vet, integration, and native Windows race checks passed. Govulncheck v1.10.0 reported zero affected symbols and zero affected imported packages. It recorded one standard-library advisory at module level for an unused path. [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)
 
