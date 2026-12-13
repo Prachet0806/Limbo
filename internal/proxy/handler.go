@@ -87,7 +87,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		response, forwardErr = Forward(r.Context(), route, client, r, body)
 		failpoint.Hit("after_response_before_persist")
 	}
-	operation, created, err := h.store.Begin(r.Context(), id, route.Name, key, hash, lease, encrypted)
+	// Redis can apply begin after the caller gives up, so a client disconnect
+	// must not turn a durable record into an operation that is never sent.
+	beginCtx, cancelBegin := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
+	defer cancelBegin()
+	operation, created, err := h.store.Begin(beginCtx, id, route.Name, key, hash, lease, encrypted)
 	if errors.Is(err, opstore.ErrMismatch) {
 		w.Header().Set("X-Limbo-Operation-Id", operation.ID)
 		writeError(w, operation.ID, "key_reuse_mismatch", http.StatusUnprocessableEntity, false)

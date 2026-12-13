@@ -60,6 +60,23 @@ func TestAcceptedOperationContinuesAfterClientCancel(t *testing.T) {
 	}
 }
 
+func TestBeginIgnoresClientCancel(t *testing.T) {
+	store, _, _ := redisStore(t)
+	bank := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer bank.Close()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	request := httptest.NewRequest(http.MethodPost, "/charge", strings.NewReader("{}")).WithContext(ctx)
+	request.Header.Set("Idempotency-Key", "gone-before-begin")
+	testProxy(t, bank.URL, store).ServeHTTP(httptest.NewRecorder(), request)
+	operation, err := store.GetByKey(t.Context(), "charge", "gone-before-begin")
+	if err != nil || operation.State != fsm.Confirmed {
+		t.Fatalf("canceled client left operation %+v, error %v", operation, err)
+	}
+}
+
 func TestBodyLimitPreservesDefinitiveOutcome(t *testing.T) {
 	for _, tt := range []struct {
 		status  int
