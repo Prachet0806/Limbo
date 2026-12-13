@@ -24,4 +24,12 @@ func TestTemplatePreservesOriginAndEscapesValues(t *testing.T) {
 			t.Errorf("unexpectedly accepted %q", invalid)
 		}
 	}
+	for _, key := range []string{".", ".."} {
+		if got, err := target(origin, "/v1/charges/{{.Key}}", opstore.Operation{Key: key}, nil); err == nil {
+			t.Errorf("key %q produced %s", key, got)
+		}
+	}
+	if got, err := target(origin, "/v1/charges?ref={{.Key}}", opstore.Operation{Key: ".."}, nil); err != nil || got.Query().Get("ref") != ".." {
+		t.Errorf("query key produced %v, %v", got, err)
+	}
 }

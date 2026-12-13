@@ -87,6 +87,9 @@ func target(origin, template string, operation opstore.Operation, body []byte) (
 		}
 		if query >= 0 && span[0] > query {
 			expanded.WriteString(url.QueryEscape(substitution))
+		} else if substitution == "." || substitution == ".." {
+			// PathEscape keeps dots, and URL resolution would turn them into a parent path.
+			return nil, fmt.Errorf("probe variable %s is a dot segment", name)
 		} else {
 			expanded.WriteString(url.PathEscape(substitution))
 		}
