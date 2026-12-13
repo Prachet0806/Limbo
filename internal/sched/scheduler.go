@@ -13,6 +13,10 @@ import (
 	"limbo/internal/proxy"
 )
 
+// ProbeWorkers is the number of concurrent probe and replay workers per process.
+// Each holds a Redis connection while it blocks on the job stream.
+const ProbeWorkers = 32
+
 type Resolver struct {
 	store   *opstore.Store
 	routes  map[string]*config.Route
@@ -41,7 +45,8 @@ func (r *Resolver) Run(ctx context.Context) {
 		wait(ctx, 200*time.Millisecond)
 	}
 	var workers sync.WaitGroup
-	for range 4 {
+	// Workers mostly wait on upstream lookups, so a slow lookup needs many of them.
+	for range ProbeWorkers {
 		workers.Go(func() { r.work(ctx, opstore.NewID()) })
 	}
 	workers.Go(func() { r.sweep(ctx) })

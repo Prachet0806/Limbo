@@ -55,7 +55,9 @@ func main() {
 			break
 		}
 	}
-	db := redis.NewClient(&redis.Options{Addr: *redisAddr, MaxRetries: -1})
+	// The default pool follows GOMAXPROCS, which a CPU limit can cut to 10 connections:
+	// fewer than the blocking probe workers, so request writes would wait for a connection.
+	db := redis.NewClient(&redis.Options{Addr: *redisAddr, MaxRetries: -1, PoolSize: 2*sched.ProbeWorkers + 32})
 	defer db.Close()
 	metrics := observe.New(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	store := opstore.New(db, *namespace).WithObservability(metrics)
