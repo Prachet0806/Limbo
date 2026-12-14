@@ -62,7 +62,6 @@ Each row estimates one checked-in file. LOC are point estimates of nonblank sour
 | `.github/workflows/ci.yml` | M0 | 105 | Lint, race, Redis, integration, smoke and dependency checks |
 | `cmd/limbo/main.go` | M1 | 145 | Startup, listeners, workers and graceful shutdown |
 | `cmd/ledgerbank/main.go` | M0 | 90 | Mock service configuration and startup |
-| `cmd/naiveclient/main.go` | M0 | 125 | Direct baseline and demo client entry point |
 | `cmd/limbo-explore/main.go` | M5 | 120 | Harness flags, execution and report exit code |
 | `internal/config/config.go` | M1 | 220 | Typed YAML, strict decoding, defaults and route matching |
 | `internal/config/validate.go` | M1 | 155 | Durations, status sets, credentials and policy validation |
