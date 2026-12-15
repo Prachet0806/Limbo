@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 396" width="700" height="396" role="img" aria-labelledby="t d">
+<title id="t">Limbo release benchmark in a terminal</title>
+<desc id="d">Limbo produced zero duplicate effects on all three routes and seeds, where naive retries produced 962, 991 and 972. Added happy-path p95 was 43.63 ms against a 3 ms budget.</desc>
+<style>
+text{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#e6edf3;white-space:pre}
+.l{animation:show .01s linear backwards}
+@keyframes show{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.l{animation:none}}
+</style>
+<rect width="700" height="396" rx="8" fill="#0d1117"/>
+<circle cx="20" cy="18" r="6" fill="#ff5f56"/><circle cx="40" cy="18" r="6" fill="#ffbd2e"/><circle cx="60" cy="18" r="6" fill="#27c93f"/>
+<text class="l" x="20" y="52" xml:space="preserve" style="animation-delay:0.1s">$ go run ./bench -summary docs/evidence/release-benchmark.json</text>
+<text class="l" x="20" y="72" xml:space="preserve" style="animation-delay:1.5s">Limbo release benchmark | AOF fsync always</text>
+<text class="l" x="20" y="92" xml:space="preserve" style="animation-delay:2.1s">R1: keyed upstream    R2: keyless lookup    R3: no lookup</text>
+<text class="l" x="20" y="132" xml:space="preserve" style="animation-delay:3.3s">Route Seed     Calls  Naive dupes  Limbo dupes   Unresolved</text>
+<text class="l" x="20" y="152" xml:space="preserve" style="animation-delay:3.9s">R1    11       10000          962            0            0</text>
+<text class="l" x="20" y="172" xml:space="preserve" style="animation-delay:4.5s">R2    11       10000          962            0            0</text>
+<text class="l" x="20" y="192" xml:space="preserve" style="animation-delay:5.1s">R3    11       10000          962            0          976</text>
+<text class="l" x="20" y="212" xml:space="preserve" style="animation-delay:5.7s">R1    22       10000          991            0            0</text>
+<text class="l" x="20" y="232" xml:space="preserve" style="animation-delay:6.3s">R2    22       10000          991            0            0</text>
+<text class="l" x="20" y="252" xml:space="preserve" style="animation-delay:6.9s">R3    22       10000          991            0         1019</text>
+<text class="l" x="20" y="272" xml:space="preserve" style="animation-delay:7.5s">R1    33       10000          972            0            0</text>
+<text class="l" x="20" y="292" xml:space="preserve" style="animation-delay:8.1s">R2    33       10000          972            0            0</text>
+<text class="l" x="20" y="312" xml:space="preserve" style="animation-delay:8.7s">R3    33       10000          972            0          990</text>
+<text class="l" x="20" y="352" xml:space="preserve" style="animation-delay:9.9s">Correctness gates passed: true</text>
+<text class="l" x="20" y="372" xml:space="preserve" style="animation-delay:10.5s">Added happy-path p95: 43.63 ms (500 RPS target, 3 ms budget)</text>
+</svg>

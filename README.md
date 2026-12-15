@@ -1,8 +1,14 @@
 # Limbo
 
+[![CI](https://github.com/Prachet0806/Limbo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Prachet0806/Limbo/actions/workflows/ci.yml)
+
 A timeout is an unknown outcome. Limbo is a Go sidecar that records the operation before forwarding a side-effecting HTTP request, then uses a declared lookup, a keyed replay, or an operator decision to resolve ambiguity.
 
-On the three 10,000-call keyed runs, naive retries produced 962, 991, and 972 duplicate effects. Limbo produced zero in every run. The blind route reported 976, 1,019, and 990 unresolved operations. [Full results](docs/results.md) · [20-second terminal replay](docs/assets/benchmark.cast)
+On the three 10,000-call keyed runs, naive retries produced 962, 991, and 972 duplicate effects. Limbo produced zero in every run. The blind route reported 976, 1,019, and 990 unresolved operations. [Full results](docs/results.md)
+
+![Terminal replay of the release benchmark: zero Limbo duplicates on every route and seed](docs/assets/benchmark.svg)
+
+**Latency cost:** Limbo added 43.63 ms at p95 at 500 requests/s, against a 3 ms target. It waits for Redis to flush each write to its append-only file (`appendfsync always`) before forwarding. A looser fsync setting shortens that wait, but a Redis crash could then lose the record that prevents a duplicate. [Latency details](docs/results.md#happy-path-latency)
 
 ## Run the demo
 
