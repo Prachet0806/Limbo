@@ -1,0 +1,79 @@
+{
+  "benchmark_runtime": "go1.26.12 linux/amd64, 8 visible CPUs",
+  "redis_durability": "appendonly yes; appendfsync always; no-appendfsync-on-rewrite no",
+  "concurrency": 50,
+  "correctness_passed": true,
+  "workload_cases": null,
+  "happy_path": {
+    "target_rps": 500,
+    "direct": {
+      "route": "R1",
+      "seed": 11,
+      "client": "C1",
+      "calls": 5000,
+      "applied_operations": 5000,
+      "duplicate_effects": 0,
+      "unapplied_effects": 0,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 0.451401,
+        "p95_ms": 0.76972,
+        "p99_ms": 1.124269
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 500.0443011748404
+    },
+    "via_proxy": {
+      "route": "R1",
+      "seed": 11,
+      "client": "C2",
+      "calls": 5000,
+      "applied_operations": 5000,
+      "duplicate_effects": 0,
+      "unapplied_effects": 0,
+      "missing_operations": 0,
+      "applied_unconfirmed": 0,
+      "initially_unknown": 0,
+      "non_terminal": 0,
+      "unresolved": 0,
+      "recorded_replays": 0,
+      "additional_bank_sends": 0,
+      "probes_per_resolved": 0,
+      "request_latency": {
+        "p50_ms": 18.286291,
+        "p95_ms": 30.102849,
+        "p99_ms": 39.107552
+      },
+      "resolution_latency": {
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0
+      },
+      "achieved_rps": 499.41572051382053
+    },
+    "added_p95_ms": 29.333129,
+    "target_p95_ms": 3,
+    "write_batching": false,
+    "redis_begin": {
+      "p50_ms": 7.763444,
+      "p95_ms": 14.480058,
+      "p99_ms": 19.964488
+    },
+    "redis_transition": {
+      "p50_ms": 9.349802,
+      "p95_ms": 15.959338,
+      "p99_ms": 20.272527
+    }
+  }
+}

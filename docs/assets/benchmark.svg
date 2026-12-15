@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 396" width="700" height="396" role="img" aria-labelledby="t d">
 <title id="t">Limbo release benchmark in a terminal</title>
-<desc id="d">Limbo produced zero duplicate effects on all three routes and seeds, where naive retries produced 962, 991 and 972. Added happy-path p95 was 43.63 ms against a 3 ms budget.</desc>
+<desc id="d">Limbo produced zero duplicate effects on all three routes and seeds, where naive retries produced 962, 991 and 972. Added happy-path p95 was 25.05 ms against a 3 ms budget.</desc>
 <style>
 text{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#e6edf3;white-space:pre}
 .l{animation:show .01s linear backwards}
@@ -23,5 +23,5 @@ text{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#e6edf3
 <text class="l" x="20" y="292" xml:space="preserve" style="animation-delay:8.1s">R2    33       10000          972            0            0</text>
 <text class="l" x="20" y="312" xml:space="preserve" style="animation-delay:8.7s">R3    33       10000          972            0          990</text>
 <text class="l" x="20" y="352" xml:space="preserve" style="animation-delay:9.9s">Correctness gates passed: true</text>
-<text class="l" x="20" y="372" xml:space="preserve" style="animation-delay:10.5s">Added happy-path p95: 43.63 ms (500 RPS target, 3 ms budget)</text>
+<text class="l" x="20" y="372" xml:space="preserve" style="animation-delay:10.5s">Added happy-path p95: 25.05 ms (500 RPS target, 3 ms budget)</text>
 </svg>

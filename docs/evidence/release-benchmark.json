@@ -1,6 +1,6 @@
 {
   "benchmark_runtime": "go1.26.12 linux/amd64, 8 visible CPUs",
-  "redis_durability": "appendonly yes; appendfsync always",
+  "redis_durability": "appendonly yes; appendfsync always; no-appendfsync-on-rewrite no",
   "concurrency": 50,
   "correctness_passed": true,
   "workload_cases": [
@@ -21,16 +21,16 @@
       "additional_bank_sends": 976,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 3.42043,
-        "p95_ms": 10.59712,
-        "p99_ms": 20.973242
+        "p50_ms": 3.78166,
+        "p95_ms": 12.450908,
+        "p99_ms": 20.47343
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 9767.661442946073
+      "achieved_rps": 9028.235881751712
     },
     {
       "route": "R1",
@@ -49,16 +49,16 @@
       "additional_bank_sends": 976,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 3.197616,
-        "p95_ms": 10.655329,
-        "p99_ms": 18.638606
+        "p50_ms": 4.28127,
+        "p95_ms": 11.918082,
+        "p99_ms": 17.898538
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 10382.204334487044
+      "achieved_rps": 8555.201307578336
     },
     {
       "route": "R1",
@@ -77,16 +77,16 @@
       "additional_bank_sends": 976,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 31.682105,
-        "p95_ms": 50.065124,
-        "p99_ms": 64.770517
+        "p50_ms": 41.302694,
+        "p95_ms": 66.517198,
+        "p99_ms": 97.261069
       },
       "resolution_latency": {
-        "p50_ms": 5176,
-        "p95_ms": 5811,
-        "p99_ms": 5835
+        "p50_ms": 107,
+        "p95_ms": 174,
+        "p99_ms": 698
       },
-      "achieved_rps": 1465.0358745041358
+      "achieved_rps": 1100.1197116606565
     },
     {
       "route": "R2",
@@ -105,16 +105,16 @@
       "additional_bank_sends": 976,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.542864,
-        "p95_ms": 6.856658,
-        "p99_ms": 10.710105
+        "p50_ms": 2.719663,
+        "p95_ms": 8.389507,
+        "p99_ms": 14.753748
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 14257.763752650035
+      "achieved_rps": 12527.713478905554
     },
     {
       "route": "R2",
@@ -133,16 +133,16 @@
       "additional_bank_sends": 976,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.504466,
-        "p95_ms": 6.29412,
-        "p99_ms": 9.56616
+        "p50_ms": 2.515333,
+        "p95_ms": 5.878201,
+        "p99_ms": 8.849419
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 14825.210362137119
+      "achieved_rps": 14987.529708337592
     },
     {
       "route": "R2",
@@ -161,16 +161,16 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 1,
       "request_latency": {
-        "p50_ms": 30.134588,
-        "p95_ms": 45.034386,
-        "p99_ms": 52.253765
+        "p50_ms": 37.749953,
+        "p95_ms": 53.47489,
+        "p99_ms": 63.511372
       },
       "resolution_latency": {
-        "p50_ms": 3429,
-        "p95_ms": 4087,
-        "p99_ms": 4119
+        "p50_ms": 157,
+        "p95_ms": 179,
+        "p99_ms": 190
       },
-      "achieved_rps": 1558.5772872053385
+      "achieved_rps": 1281.6818949207563
     },
     {
       "route": "R3",
@@ -189,16 +189,16 @@
       "additional_bank_sends": 976,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.629635,
-        "p95_ms": 7.645733,
-        "p99_ms": 13.567372
+        "p50_ms": 2.497014,
+        "p95_ms": 6.615642,
+        "p99_ms": 12.390684
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 13052.79118902762
+      "achieved_rps": 14463.598425525652
     },
     {
       "route": "R3",
@@ -217,16 +217,16 @@
       "additional_bank_sends": 976,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.519981,
-        "p95_ms": 6.341793,
-        "p99_ms": 9.188547
+        "p50_ms": 2.362849,
+        "p95_ms": 5.63911,
+        "p99_ms": 8.44002
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 14538.99764442795
+      "achieved_rps": 15931.209902299688
     },
     {
       "route": "R3",
@@ -245,16 +245,16 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 28.82025,
-        "p95_ms": 41.649989,
-        "p99_ms": 49.904254
+        "p50_ms": 36.037764,
+        "p95_ms": 51.325072,
+        "p99_ms": 64.999047
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 1648.4448936333695
+      "achieved_rps": 1330.0296052313952
     },
     {
       "route": "R1",
@@ -273,16 +273,16 @@
       "additional_bank_sends": 1019,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.503482,
-        "p95_ms": 6.570283,
-        "p99_ms": 9.873138
+        "p50_ms": 2.695923,
+        "p95_ms": 6.703127,
+        "p99_ms": 9.76325
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 14781.619938955515
+      "achieved_rps": 13724.807123192466
     },
     {
       "route": "R1",
@@ -301,16 +301,16 @@
       "additional_bank_sends": 1019,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.390187,
-        "p95_ms": 5.635794,
-        "p99_ms": 9.23295
+        "p50_ms": 2.758428,
+        "p95_ms": 6.750176,
+        "p99_ms": 10.081698
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 15844.094490472024
+      "achieved_rps": 13707.545355488377
     },
     {
       "route": "R1",
@@ -329,16 +329,16 @@
       "additional_bank_sends": 1019,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 30.408976,
-        "p95_ms": 46.734129,
-        "p99_ms": 60.249914
+        "p50_ms": 35.498362,
+        "p95_ms": 52.153567,
+        "p99_ms": 63.046202
       },
       "resolution_latency": {
-        "p50_ms": 5407,
-        "p95_ms": 6203,
-        "p99_ms": 6239
+        "p50_ms": 90,
+        "p95_ms": 132,
+        "p99_ms": 494
       },
-      "achieved_rps": 1537.677232941196
+      "achieved_rps": 1345.6000834849044
     },
     {
       "route": "R2",
@@ -357,16 +357,16 @@
       "additional_bank_sends": 1019,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.543187,
-        "p95_ms": 6.53724,
-        "p99_ms": 10.18029
+        "p50_ms": 2.223805,
+        "p95_ms": 5.218191,
+        "p99_ms": 7.423242
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 14408.551198492121
+      "achieved_rps": 16973.700454580987
     },
     {
       "route": "R2",
@@ -385,16 +385,16 @@
       "additional_bank_sends": 1019,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.425058,
-        "p95_ms": 5.747916,
-        "p99_ms": 8.702744
+        "p50_ms": 2.327142,
+        "p95_ms": 5.778502,
+        "p99_ms": 8.854105
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 15300.574741609249
+      "achieved_rps": 16031.555899019884
     },
     {
       "route": "R2",
@@ -413,16 +413,16 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 1,
       "request_latency": {
-        "p50_ms": 29.760791,
-        "p95_ms": 45.296956,
-        "p99_ms": 56.913925
+        "p50_ms": 35.142034,
+        "p95_ms": 54.409205,
+        "p99_ms": 78.070969
       },
       "resolution_latency": {
-        "p50_ms": 3725,
-        "p95_ms": 4248,
-        "p99_ms": 4275
+        "p50_ms": 154,
+        "p95_ms": 186,
+        "p99_ms": 225
       },
-      "achieved_rps": 1581.681441566622
+      "achieved_rps": 1336.4343574835111
     },
     {
       "route": "R3",
@@ -441,16 +441,16 @@
       "additional_bank_sends": 1019,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 3.986768,
-        "p95_ms": 11.988809,
-        "p99_ms": 18.573913
+        "p50_ms": 3.537651,
+        "p95_ms": 9.967768,
+        "p99_ms": 14.389754
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 8645.39299365957
+      "achieved_rps": 10030.416968636131
     },
     {
       "route": "R3",
@@ -469,16 +469,16 @@
       "additional_bank_sends": 1019,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 2.879376,
-        "p95_ms": 7.359379,
-        "p99_ms": 11.038605
+        "p50_ms": 2.93076,
+        "p95_ms": 7.991584,
+        "p99_ms": 12.782127
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 12719.515480991613
+      "achieved_rps": 12068.007610814506
     },
     {
       "route": "R3",
@@ -497,16 +497,16 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 35.433854,
-        "p95_ms": 60.2063,
-        "p99_ms": 80.092911
+        "p50_ms": 38.18388,
+        "p95_ms": 54.244075,
+        "p99_ms": 68.120724
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 1295.2577666064542
+      "achieved_rps": 1258.2295124082673
     },
     {
       "route": "R1",
@@ -525,16 +525,16 @@
       "additional_bank_sends": 990,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 5.132954,
-        "p95_ms": 17.440131,
-        "p99_ms": 30.063155
+        "p50_ms": 2.954986,
+        "p95_ms": 8.638767,
+        "p99_ms": 15.503733
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 6249.260548434031
+      "achieved_rps": 11871.982188873519
     },
     {
       "route": "R1",
@@ -553,16 +553,16 @@
       "additional_bank_sends": 990,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 6.461709,
-        "p95_ms": 20.924262,
-        "p99_ms": 33.767917
+        "p50_ms": 2.988804,
+        "p95_ms": 10.188339,
+        "p99_ms": 51.983918
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 5251.076725931144
+      "achieved_rps": 9665.454167981656
     },
     {
       "route": "R1",
@@ -581,16 +581,16 @@
       "additional_bank_sends": 990,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 50.116767,
-        "p95_ms": 105.257168,
-        "p99_ms": 153.761986
+        "p50_ms": 41.834504,
+        "p95_ms": 60.93973,
+        "p99_ms": 76.841487
       },
       "resolution_latency": {
-        "p50_ms": 7744,
-        "p95_ms": 11638,
-        "p99_ms": 12117
+        "p50_ms": 108,
+        "p95_ms": 158,
+        "p99_ms": 656
       },
-      "achieved_rps": 881.53416915479
+      "achieved_rps": 1149.3962458123965
     },
     {
       "route": "R2",
@@ -609,16 +609,16 @@
       "additional_bank_sends": 990,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 3.911945,
-        "p95_ms": 12.859998,
-        "p99_ms": 22.998631
+        "p50_ms": 3.035614,
+        "p95_ms": 9.053776,
+        "p99_ms": 20.636334
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 8548.838027573243
+      "achieved_rps": 11221.821499829235
     },
     {
       "route": "R2",
@@ -637,16 +637,16 @@
       "additional_bank_sends": 990,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 3.04148,
-        "p95_ms": 8.480428,
-        "p99_ms": 13.328064
+        "p50_ms": 2.810743,
+        "p95_ms": 7.783009,
+        "p99_ms": 11.447468
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 11471.849551318584
+      "achieved_rps": 12923.515592527849
     },
     {
       "route": "R2",
@@ -665,16 +665,16 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 1,
       "request_latency": {
-        "p50_ms": 53.287741,
-        "p95_ms": 81.236133,
-        "p99_ms": 101.713629
+        "p50_ms": 39.292546,
+        "p95_ms": 57.597574,
+        "p99_ms": 71.309312
       },
       "resolution_latency": {
-        "p50_ms": 7431,
-        "p95_ms": 8153,
-        "p99_ms": 8229
+        "p50_ms": 160,
+        "p95_ms": 187,
+        "p99_ms": 202
       },
-      "achieved_rps": 882.5716944881368
+      "achieved_rps": 1215.5996982503252
     },
     {
       "route": "R3",
@@ -693,16 +693,16 @@
       "additional_bank_sends": 990,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 5.239586,
-        "p95_ms": 16.615238,
-        "p99_ms": 26.888864
+        "p50_ms": 3.17584,
+        "p95_ms": 8.372608,
+        "p99_ms": 12.709755
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 6691.404834950845
+      "achieved_rps": 11621.647219713068
     },
     {
       "route": "R3",
@@ -721,16 +721,16 @@
       "additional_bank_sends": 990,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 3.169467,
-        "p95_ms": 8.203904,
-        "p99_ms": 12.816185
+        "p50_ms": 3.060047,
+        "p95_ms": 8.712292,
+        "p99_ms": 17.151939
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 11519.790753414854
+      "achieved_rps": 10726.815738397781
     },
     {
       "route": "R3",
@@ -749,16 +749,16 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 53.680005,
-        "p95_ms": 86.860653,
-        "p99_ms": 113.932726
+        "p50_ms": 36.885579,
+        "p95_ms": 53.759352,
+        "p99_ms": 66.463061
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 857.9861104305911
+      "achieved_rps": 1288.4496244354623
     }
   ],
   "happy_path": {
@@ -780,16 +780,16 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 0.501377,
-        "p95_ms": 0.78494,
-        "p99_ms": 1.609917
+        "p50_ms": 0.424793,
+        "p95_ms": 0.615456,
+        "p99_ms": 0.892152
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 500.0490067528529
+      "achieved_rps": 500.00141555400756
     },
     "via_proxy": {
       "route": "R1",
@@ -808,18 +808,29 @@
       "additional_bank_sends": 0,
       "probes_per_resolved": 0,
       "request_latency": {
-        "p50_ms": 33.193209,
-        "p95_ms": 44.41899,
-        "p99_ms": 53.643825
+        "p50_ms": 15.774466,
+        "p95_ms": 25.661911,
+        "p99_ms": 33.20471
       },
       "resolution_latency": {
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0
       },
-      "achieved_rps": 498.39950924306845
+      "achieved_rps": 499.34986091230314
     },
-    "added_p95_ms": 43.63405,
-    "target_p95_ms": 3
+    "added_p95_ms": 25.046455,
+    "target_p95_ms": 3,
+    "write_batching": false,
+    "redis_begin": {
+      "p50_ms": 6.656633,
+      "p95_ms": 12.227466,
+      "p99_ms": 16.690671
+    },
+    "redis_transition": {
+      "p50_ms": 7.916924,
+      "p95_ms": 13.420026,
+      "p99_ms": 17.773951
+    }
   }
 }

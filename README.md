@@ -8,7 +8,7 @@ On the three 10,000-call keyed runs, naive retries produced 962, 991, and 972 du
 
 ![Terminal replay of the release benchmark: zero Limbo duplicates on every route and seed](docs/assets/benchmark.svg)
 
-**Latency cost:** Limbo added 43.63 ms at p95 at 500 requests/s, against a 3 ms target. It waits for Redis to flush each write to its append-only file (`appendfsync always`) before forwarding. A looser fsync setting shortens that wait, but a Redis crash could then lose the record that prevents a duplicate. [Latency details](docs/results.md#happy-path-latency)
+**Latency cost:** Limbo added 25.05 ms at p95 at 500 requests/s (24 to 29 ms over three runs), against a 3 ms target. It waits for Redis to flush each write to its append-only file (`appendfsync always`) before forwarding. A looser fsync setting shortens that wait, but a Redis crash could then lose the record that prevents a duplicate. [Latency details](docs/results.md#happy-path-latency)
 
 ## Run the demo
 

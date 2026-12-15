@@ -18,16 +18,16 @@ The comparison ran 5,000 successful calls in each arm with a scheduled rate of 5
 
 | Path | Achieved requests/s | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|
-| Direct | 500.0 | 0.50 ms | 0.78 ms | 1.61 ms |
-| Via Limbo | 498.4 | 33.19 ms | 44.42 ms | 53.64 ms |
+| Direct | 500.0 | 0.42 ms | 0.62 ms | 0.89 ms |
+| Via Limbo | 499.3 | 15.77 ms | 25.66 ms | 33.20 ms |
 
-**Added p95 was 43.63 ms.** An earlier Go 1.25.0 run measured 24.10 ms added p95. Both missed the 3 ms target in this environment. Added p95 here means the difference between the two independently sampled p95 values.
+**Added p95 was 25.05 ms** on December 15, 2026, at commit `39ba041`. Two more latency-only runs the same day measured [23.85 ms](evidence/latency-rerun-1.json) and [29.33 ms](evidence/latency-rerun-2.json). On December 11, runs on Go 1.26.12 and Go 1.25.0 measured 43.63 ms and 24.10 ms. Results vary this much between runs on the same host, so the lower figure does not show that a code change made Limbo faster. Every run missed the 3 ms target in this environment. Added p95 here means the difference between the two independently sampled p95 values.
 
 The [raw report](evidence/release-benchmark.json) contains 27 workload cells, request and resolution latency quantiles, probes per resolved call, bank send counts, and the correctness gate. Review it in a terminal with `go run ./bench -summary docs/evidence/release-benchmark.json`.
 
 ### AOF latency profiling
 
-On the original Compose Redis, an unbatched profiling run spent 18.79 ms at p95 waiting for the begin call and 18.03 ms at p95 waiting for the final-state call. These are independent client timings and can include Redis queueing. On a fresh disk-backed Redis volume, the server averaged 0.16 ms per `EVALSHA` and its latency monitor recorded individual AOF fsync stalls up to 48 ms. The synchronous writes and queueing around them dominate the tail. The historical 43.63 ms sample did not capture per-phase timings.
+On the original Compose Redis, an unbatched profiling run spent 18.79 ms at p95 waiting for the begin call and 18.03 ms at p95 waiting for the final-state call. These are independent client timings and can include Redis queueing. On a fresh disk-backed Redis volume, the server averaged 0.16 ms per `EVALSHA` and its latency monitor recorded individual AOF fsync stalls up to 48 ms. The synchronous writes and queueing around them dominate the tail. The December 11 sample of 43.63 ms did not capture per-phase timings. The December 15 run did: 12.23 ms at p95 for the begin call and 13.42 ms for the final-state call.
 
 Limbo can pipeline pending writes from concurrent operations through one worker with `limbo -redis-write-batch`. The worker sends available writes immediately and keeps each operation behind its own durable Redis reply before forwarding to the bank or reporting a terminal result. The benchmark requires `appendonly yes`, `appendfsync always`, and `no-appendfsync-on-rewrite no`. [Redis persistence](https://redis.io/docs/latest/management/persistence/)
 
