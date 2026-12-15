@@ -86,4 +86,4 @@ The local qualification cluster is `limbo-release` with kubeconfig `out/limbo-re
 | AC-3 crash matrix | Passed all 429 schedules and caught four of four mutants. |
 | AC-4 kind demo | Passed locally. All four kind chaos scenarios passed. |
 | AC-5 happy-path p95 | Measured and reported. The 3 ms performance target was missed. |
-| AC-6 CI | The workflow is configured. Local formatting, vet, integration, and race checks passed. Hosted execution remains unverified because the source stayed local. |
+| AC-6 CI | Passed on GitHub Actions ([run 6](https://github.com/Prachet0806/Limbo/actions/runs/49481367216), commit `d51152c`): formatting, vet, race and integration tests, the crash smoke run with mutants, and govulncheck. |
