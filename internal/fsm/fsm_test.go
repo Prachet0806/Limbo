@@ -11,10 +11,10 @@ func TestNext(t *testing.T) {
 			Exhaust: Unresolved, Replay: Inflight, ManualConfirm: Confirmed, ManualFail: Failed,
 		},
 		Unresolved: {ManualConfirm: Confirmed, ManualFail: Failed},
-		Failed:     {Reopen: Inflight},
+		Failed:     {Reopen: Inflight, LateEffect: Confirmed},
 		Confirmed:  {},
 	}
-	events := []Event{Success, Rejection, NotApplied, Ambiguous, Reopen, Resolve, Continue, Exhaust, Replay, ManualConfirm, ManualFail}
+	events := []Event{Success, Rejection, NotApplied, Ambiguous, Reopen, Resolve, Continue, Exhaust, Replay, ManualConfirm, ManualFail, LateEffect}
 	for state, transitions := range allowed {
 		for _, event := range events {
 			want, wantOK := transitions[event]

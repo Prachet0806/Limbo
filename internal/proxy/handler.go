@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net"
 	"net/http"
 	"slices"
 	"strconv"
@@ -178,8 +177,18 @@ func (h *Handler) replayBody(route *config.Route, id string, request *http.Reque
 	}
 	return opstore.EncryptBody(h.cipher, id, opstore.ReplayRequest{
 		Path: request.URL.Path, RawPath: request.URL.RawPath, RawQuery: request.URL.RawQuery,
-		ContentType: request.Header.Get("Content-Type"), Body: body,
+		ContentType: request.Header.Get("Content-Type"), Headers: replayHeaders(route, request), Body: body,
 	}, route.Body.TTL)
+}
+
+func replayHeaders(route *config.Route, request *http.Request) http.Header {
+	headers := make(http.Header)
+	for _, name := range route.Body.Headers {
+		if values := request.Header.Values(name); len(values) != 0 {
+			headers[name] = values
+		}
+	}
+	return headers
 }
 
 func setOperationHeaders(w http.ResponseWriter, operation opstore.Operation) {
@@ -268,9 +277,8 @@ func requestHash(request *http.Request, body []byte) string {
 }
 
 func Classify(route *config.Route, response *opstore.Response, err error) (fsm.Event, string, string) {
-	var networkError *net.OpError
 	switch {
-	case errors.As(err, &networkError) && networkError.Op == "dial":
+	case errors.Is(err, errNotConnected):
 		return fsm.NotApplied, "not_applied", "not_sent"
 	case err != nil:
 		return fsm.Ambiguous, "transport_error", "unknown"

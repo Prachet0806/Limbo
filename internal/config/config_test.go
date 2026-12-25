@@ -74,6 +74,11 @@ func TestDecodeRejectsUnsafePolicies(t *testing.T) {
 		{"repeated strategy", "[key_replay, probe, manual]", "[probe, probe]", "duplicate resolution strategy"},
 		{"unknown template variable", "{{.Key}}", "{{.Secret}}", "unknown probe template variable"},
 		{"absence without settle delay", "settle_delay: 100ms", "settle_delay: 0s", "authoritative absence requires"},
+		{"negative idle timeout", "timeout: 2s", "timeout: 2s, idle_timeout: -1s", "idle_timeout must be positive"},
+		{"stored credential header", "store: true", "store: true, headers: [authorization]", "cannot be stored for replay"},
+		{"recheck without authoritative absence", "absence: authoritative", "recheck_after: 1m", "recheck_after requires"},
+		{"recheck after expiry", "absence: authoritative", "absence: authoritative\n      recheck_after: 168h", "recheck_after requires"},
+		{"relative webhook", "    resolve:", "    webhook: {url: /hook}\n    resolve:", "webhook URL must be"},
 		{"jitter above one", "jitter: 0.1", "jitter: 1.1", "invalid probe backoff"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

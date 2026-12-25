@@ -49,11 +49,8 @@ for _, member in ipairs(redis.call('ZRANGEBYSCORE', expiry, '-inf', now, 'LIMIT'
         redis.call('ZREM', expiry, member)
     end
 end
-if redis.call('XLEN', KEYS[6]) > 100000 then
-    redis.call('XTRIM', KEYS[6], 'MAXLEN', '~', 100000, 'LIMIT', 10000)
-end
-if redis.call('XLEN', KEYS[7]) > 10000 then
-    redis.call('XTRIM', KEYS[7], 'MAXLEN', '~', 10000, 'LIMIT', 10000)
+if redis.call('XLEN', KEYS[6]) > 10000 then
+    redis.call('XTRIM', KEYS[6], 'MAXLEN', '~', 10000, 'LIMIT', 10000)
 end
 local expired = redis.call('ZRANGEBYSCORE', KEYS[1], '-inf', now, 'LIMIT', 0, 128)
 local cursor = redis.call('SSCAN', KEYS[2], ARGV[2], 'COUNT', 128)

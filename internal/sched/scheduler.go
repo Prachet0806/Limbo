@@ -14,7 +14,6 @@ import (
 )
 
 // ProbeWorkers is the number of concurrent probe and replay workers per process.
-// Each holds a Redis connection while it blocks on the job stream.
 const ProbeWorkers = 32
 
 type Resolver struct {
@@ -45,9 +44,17 @@ func (r *Resolver) Run(ctx context.Context) {
 		wait(ctx, 200*time.Millisecond)
 	}
 	var workers sync.WaitGroup
-	// Workers mostly wait on upstream lookups, so a slow lookup needs many of them.
-	for range ProbeWorkers {
-		workers.Go(func() { r.work(ctx, opstore.NewID()) })
+	workers.Go(func() { r.work(ctx, opstore.NewID()) })
+	var webhooks, rechecks bool
+	for _, route := range r.routes {
+		webhooks = webhooks || route.Webhook != nil
+		rechecks = rechecks || route.Probe != nil && route.Probe.RecheckAfter > 0
+	}
+	if webhooks {
+		workers.Go(func() { r.notify(ctx, opstore.NewID()) })
+	}
+	if rechecks {
+		workers.Go(func() { r.recheck(ctx) })
 	}
 	workers.Go(func() { r.sweep(ctx) })
 	workers.Go(func() { r.reclaim(ctx, opstore.NewID()) })

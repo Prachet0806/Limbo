@@ -11,7 +11,7 @@
 
 `GET /healthz` checks the process. `GET /readyz` checks Redis. The other admin endpoints require the bearer token. A manual decision is attributed to the configured admin token credential and requires an audit reason.
 
-Operation lists are ordered by creation time, newest first. Terminal operation records and their detailed history expire after seven days. The sweeper removes their index entries and backfills indexes for existing namespaces in batches during upgrades. Shared event and dead-letter streams retain approximately 100,000 and 10,000 entries, respectively.
+Operation lists are ordered by creation time, newest first. Terminal operation records and their detailed history expire after seven days. The sweeper removes their index entries and backfills indexes for existing namespaces in batches during upgrades. The dead-letter stream retains approximately 10,000 entries. Each operation keeps its own history. Limbo no longer writes the shared `events` stream; after every sidecar is upgraded, `<namespace>events` can be deleted if nothing else reads it.
 
 Limbo classifies a received upstream status using the route policy even if its body exceeds 1 MiB or cannot be read completely. For definitive outcomes, the client and a same-key retry receive the original status with a small JSON error explaining why the original body is unavailable.
 
@@ -24,6 +24,33 @@ curl -X POST -H "Authorization: Bearer $LIMBO_ADMIN_TOKEN" -H 'Content-Type: app
 ```
 
 Prometheus counters reset with the proxy process. The Redis ledger tracks durable outcomes by creation-hour cohort, and the current unknown gauge is read from Redis. Resolution latency covers the age from first `UNKNOWN` until a terminal decision. The request latency histogram measures proxy-side handling, excluding the upstream round trip.
+
+## Configuration
+
+Set `LIMBO_REDIS_URL` to a `redis://` or `rediss://` URL when Redis needs credentials or TLS. It replaces `-redis`.
+
+Set `LIMBO_STATUS_TOKEN` to give applications a token that can only read `GET /v1/operations/{id}`, the status URL in a 202 response. It must differ from the admin token. The response omits the transition history, which can hold operator notes.
+
+Sidecars that share a namespace can run different policies during a rollout. One without an operation's route hands the job back every 500 ms until a sidecar with the route takes it or its deadline passes. For the first minute after a lease expires, it also leaves the recovery to sidecars that have the route. Sidecars from before this change still exhaust such operations, so upgrade them all before adding routes.
+
+## Webhooks
+
+A route's webhook receives a JSON body with `operation_id`, `route`, `state`, `version`, `reason`, `resolved_by` and `ts_ms` when an operation that was once `UNKNOWN` reaches `CONFIRMED`, `FAILED` or `UNRESOLVED`. Any 2xx response acknowledges it. Other results are retried after about 10 seconds and dropped, with a log line, after 24 hours. Delivery is at least once and can be out of order, so ignore any `version` that is not newer than the last one seen for that operation.
+
+## Bulk reconciliation
+
+Send up to 1,000 `key,outcome,reason` CSV rows, with no header row, to settle `UNKNOWN` or `UNRESOLVED` operations on one route:
+
+```sh
+curl -X POST -H "Authorization: Bearer $LIMBO_ADMIN_TOKEN" --data-binary @decisions.csv \
+  "http://127.0.0.1:9090/v1/reconcile?route=blind"
+```
+
+The outcome is `confirmed` or `failed`. One invalid row rejects the whole file. Otherwise the response reports each row separately, and rows already decided are left alone. Decisions are final, so check the file first.
+
+## Late effects
+
+With `probe.recheck_after`, the ledger moves a late effect from `failed_not_applied` to `confirmed_recheck`. If the client retried the key before the recheck, Limbo leaves the newer attempt alone and does not detect the possible duplicate.
 
 ## kind and chaos
 

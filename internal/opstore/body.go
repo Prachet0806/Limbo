@@ -6,6 +6,7 @@ import (
 	"crypto/cipher"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -14,11 +15,12 @@ import (
 var ErrBodyUnavailable = errors.New("replay body unavailable")
 
 type ReplayRequest struct {
-	Path        string `json:"path"`
-	RawPath     string `json:"raw_path,omitempty"`
-	RawQuery    string `json:"raw_query,omitempty"`
-	ContentType string `json:"content_type,omitempty"`
-	Body        []byte `json:"body"`
+	Path        string      `json:"path"`
+	RawPath     string      `json:"raw_path,omitempty"`
+	RawQuery    string      `json:"raw_query,omitempty"`
+	ContentType string      `json:"content_type,omitempty"`
+	Headers     http.Header `json:"headers,omitempty"`
+	Body        []byte      `json:"body"`
 }
 
 type BodyInput struct {

@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/http"
 	"regexp"
+	"slices"
 	"time"
 )
 
@@ -19,6 +21,7 @@ type Probe struct {
 	Absent              MatchJSON     `yaml:"absent"`
 	Absence             string        `yaml:"absence"`
 	AbsentConfirmations int           `yaml:"absent_confirmations"`
+	RecheckAfter        time.Duration `yaml:"recheck_after"`
 }
 
 type Backoff struct {
@@ -46,6 +49,8 @@ type Resolve struct {
 type Body struct {
 	Store bool          `yaml:"store"`
 	TTL   time.Duration `yaml:"ttl"`
+	// Headers lists the request headers a replay repeats. They are encrypted with the body.
+	Headers []string `yaml:"headers"`
 }
 
 var JSONPath = regexp.MustCompile(`^\$(\.[a-zA-Z_][a-zA-Z0-9_-]*|\[[0-9]+\])*$`)
@@ -60,6 +65,17 @@ func (r *Route) validateResolution() error {
 	}
 	if r.Body.TTL == 0 {
 		r.Body.TTL = 24 * time.Hour
+	}
+	if len(r.Body.Headers) != 0 && !r.Body.Store {
+		return errors.New("replay headers require body storage")
+	}
+	for i, name := range r.Body.Headers {
+		name = http.CanonicalHeaderKey(name)
+		if !httpToken.MatchString(name) || name == http.CanonicalHeaderKey(r.Idempotency.Header) ||
+			slices.Contains([]string{"Authorization", "Proxy-Authorization", "Cookie", "Content-Type"}, name) {
+			return fmt.Errorf("header %q cannot be stored for replay", name)
+		}
+		r.Body.Headers[i] = name
 	}
 	if len(r.Resolve.Strategies) == 0 {
 		r.Resolve.Strategies = []string{"manual"}
@@ -131,6 +147,10 @@ func (p *Probe) validate(storeBody bool) error {
 	}
 	if p.Absence == "authoritative" && (!p.Absent.valid() || p.SettleDelay < time.Millisecond) {
 		return errors.New("authoritative absence requires an absent matcher and settle delay")
+	}
+	// Terminal operations expire after seven days, so a later recheck would find nothing.
+	if p.RecheckAfter < 0 || p.RecheckAfter >= 7*24*time.Hour || p.RecheckAfter > 0 && p.Absence != "authoritative" {
+		return errors.New("recheck_after requires authoritative absence and must be under seven days")
 	}
 	b := p.Backoff
 	if b.Initial < time.Millisecond || b.Max < b.Initial || math.IsNaN(b.Factor) || math.IsNaN(b.Jitter) ||

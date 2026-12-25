@@ -30,12 +30,15 @@ func main() {
 	adminListen := flag.String("admin-listen", "127.0.0.1:9090", "admin HTTP listen address")
 	statusBase := flag.String("status-base", "http://127.0.0.1:9090", "externally reachable admin origin")
 	redisAddr := flag.String("redis", "127.0.0.1:6379", "Redis address")
-	writeBatch := flag.Bool("redis-write-batch", false, "group concurrent Redis writes")
 	namespace := flag.String("namespace", "limbo:", "Redis key namespace")
 	flag.Parse()
 	token := os.Getenv("LIMBO_ADMIN_TOKEN")
 	if token == "" {
 		log.Fatal("LIMBO_ADMIN_TOKEN is required")
+	}
+	statusToken := os.Getenv("LIMBO_STATUS_TOKEN")
+	if statusToken == token {
+		log.Fatal("LIMBO_STATUS_TOKEN must differ from LIMBO_ADMIN_TOKEN")
 	}
 	policy, err := config.Load(*configPath)
 	if err != nil {
@@ -55,23 +58,26 @@ func main() {
 			break
 		}
 	}
-	// The default pool follows GOMAXPROCS, which a CPU limit can cut to 10 connections:
-	// fewer than the blocking probe workers, so request writes would wait for a connection.
-	db := redis.NewClient(&redis.Options{Addr: *redisAddr, MaxRetries: -1, PoolSize: 2*sched.ProbeWorkers + 32})
+	options, err := redisOptions(*redisAddr, os.Getenv("LIMBO_REDIS_URL"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	db := redis.NewClient(options)
 	defer db.Close()
 	metrics := observe.New(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	store := opstore.New(db, *namespace).WithObservability(metrics)
-	if *writeBatch {
-		store.WithWriteBatching()
-		defer store.Close()
-	}
 	routes := make([]string, 0, len(policy.Routes))
+	var webhooks []string
 	for _, route := range policy.Routes {
 		routes = append(routes, route.Name)
+		if route.Webhook != nil {
+			webhooks = append(webhooks, route.Name)
+		}
 	}
+	store.WithOutcomes(webhooks...)
 	servers := []*http.Server{
 		{Addr: *listen, Handler: proxy.New(policy.Routes, store, *statusBase, aead), ReadHeaderTimeout: 5 * time.Second},
-		{Addr: *adminListen, Handler: admin.New(store, token, routes...), ReadHeaderTimeout: 5 * time.Second},
+		{Addr: *adminListen, Handler: admin.New(store, token, statusToken, routes...), ReadHeaderTimeout: 5 * time.Second},
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -105,4 +111,21 @@ func main() {
 		_ = server.Shutdown(shutdown)
 	}
 	<-resolverDone
+}
+
+// redisOptions prefers a redis:// or rediss:// URL, which can carry credentials and TLS.
+func redisOptions(address, rawURL string) (*redis.Options, error) {
+	options := &redis.Options{Addr: address}
+	if rawURL != "" {
+		parsed, err := redis.ParseURL(rawURL)
+		if err != nil {
+			// The parse error can repeat the URL and its password.
+			return nil, errors.New("LIMBO_REDIS_URL must be a valid redis:// or rediss:// URL")
+		}
+		options = parsed
+	}
+	// A retried write could run twice, and a CPU limit would shrink the default pool.
+	options.MaxRetries = -1
+	options.PoolSize = 2*sched.ProbeWorkers + 32
+	return options, nil
 }

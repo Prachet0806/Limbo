@@ -11,6 +11,9 @@ import (
 	"limbo/internal/opstore"
 )
 
+// unknownRouteGrace lets a sidecar that knows the route recover a lease first, with its own deadline and settle delay.
+const unknownRouteGrace = time.Minute
+
 func (r *Resolver) sweep(ctx context.Context) {
 	cursor := "0"
 	for ctx.Err() == nil {
@@ -42,6 +45,11 @@ func (r *Resolver) recover(ctx context.Context, id string) error {
 	if route := r.routes[operation.Route]; route != nil {
 		options.MaxAgeMS = route.Resolve.MaxUnknownAge.Milliseconds()
 		options.DelayMS = route.ResolutionDelay(operation.Strategy).Milliseconds()
+	} else {
+		now, err := r.store.Time(ctx)
+		if err != nil || now.Sub(time.UnixMilli(operation.LeaseMS)) < unknownRouteGrace {
+			return err
+		}
 	}
 	if failpoint.Mutant("recover_as_failed") {
 		_, err := r.store.Change(ctx, operation, fsm.NotApplied, "not_applied", "recovery", nil, options)

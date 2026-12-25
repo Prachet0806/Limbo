@@ -3,12 +3,15 @@ package proxy
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptrace"
 	"net/url"
 	"strings"
+	"sync/atomic"
 
 	"limbo/internal/config"
 	"limbo/internal/failpoint"
@@ -19,6 +22,9 @@ import (
 const requestLimit = 256 << 10
 const responseLimit = 1 << 20
 
+// errNotConnected marks a request that never had a connection to be written to.
+var errNotConnected = errors.New("upstream connection not established")
+
 func RouteClient(route *config.Route) *http.Client {
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
@@ -27,7 +33,9 @@ func RouteClient(route *config.Route) *http.Client {
 		TLSHandshakeTimeout: route.Upstream.ConnectTimeout,
 		Protocols:           protocols,
 		DisableCompression:  true,
-		MaxIdleConnsPerHost: 16,
+		MaxIdleConnsPerHost: 100,
+		// Close idle connections before the upstream does: a request that loses that race is UNKNOWN.
+		IdleConnTimeout: route.Upstream.IdleTimeout,
 	}
 	return &http.Client{
 		Timeout: route.Upstream.Timeout, Transport: transport,
@@ -45,6 +53,10 @@ func Forward(ctx context.Context, route *config.Route, client *http.Client, orig
 		target.Path, target.RawPath = route.Upstream.Path, ""
 	}
 	target.RawQuery = original.URL.RawQuery
+	var connected atomic.Bool
+	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+		GotConn: func(httptrace.GotConnInfo) { connected.Store(true) },
+	})
 	if failpoint.Enabled {
 		ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
 			WroteRequest: func(info httptrace.WroteRequestInfo) {
@@ -66,6 +78,9 @@ func Forward(ctx context.Context, route *config.Route, client *http.Client, orig
 	request.Header = endToEnd(original.Header)
 	response, err := client.Do(request)
 	if err != nil {
+		if !connected.Load() {
+			return nil, fmt.Errorf("%w: %w", errNotConnected, err)
+		}
 		return nil, err
 	}
 	defer response.Body.Close()

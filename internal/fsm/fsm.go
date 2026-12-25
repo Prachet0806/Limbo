@@ -24,6 +24,7 @@ const (
 	Replay        Event = "replay"
 	ManualConfirm Event = "manual_confirm"
 	ManualFail    Event = "manual_fail"
+	LateEffect    Event = "late_effect"
 )
 
 func Next(state State, event Event) (State, bool) {
@@ -37,6 +38,9 @@ func Next(state State, event Event) (State, bool) {
 	}
 	if state == Failed && event == Reopen {
 		return Inflight, true
+	}
+	if state == Failed && event == LateEffect {
+		return Confirmed, true
 	}
 	if state == Unknown {
 		switch event {

@@ -66,6 +66,7 @@ stateDiagram-v2
     UNRESOLVED --> CONFIRMED: operator confirms
     UNRESOLVED --> FAILED: operator decision
     FAILED --> INFLIGHT: same-key retry after proven non-application
+    FAILED --> CONFIRMED: recheck finds a late effect
 ```
 
 ## Guarantees and limits
@@ -74,5 +75,16 @@ stateDiagram-v2
 - A route can resolve automatically when its upstream honors keys or provides a suitable lookup. The blind route keeps ambiguous calls visible and moves them to `UNRESOLVED` for review.
 - An unkeyed replay needs explicit permission and authoritative absence. If the original effect appears late, an unkeyed replay can duplicate it. The ledger records those replay reservations separately.
 - Limbo requires standalone Redis. Its Lua scripts access dynamically derived keys, so Redis Cluster is unsupported. The demo uses HTTP/1.1 and JSON with a separate token-protected admin listener. Redis loss beyond the configured AOF window, multi-region failover, and per-tenant isolation are outside the v1 guarantee.
+
+## Optional route settings
+
+| Setting | Effect |
+|---|---|
+| `upstream.idle_timeout` | Closes unused upstream connections after this long. The default is 30s. Keep it below the upstream's or load balancer's own idle timeout. |
+| `body.headers` | Lists request headers that a replay repeats, such as an API version. They are encrypted with the body. |
+| `probe.recheck_after` | Repeats the lookup once after an operation is declared absent. A late effect moves it from `FAILED` to `CONFIRMED`. Requires `absence: authoritative`. |
+| `webhook: {url, credential_env}` | Posts the final outcome of every operation that was once `UNKNOWN`. |
+
+The [runbook](docs/runbook.md) covers Redis credentials, the read-only status token, webhooks and bulk reconciliation.
 
 See the [Compose route policy](deploy/compose/limbo.yaml) for a keyed route, a lookup-only route, and a route with neither upstream capability. The [implementation plan](docs/implementation-plan.md) records the release gates.

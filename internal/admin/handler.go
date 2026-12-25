@@ -20,12 +20,14 @@ type API struct {
 	token string
 }
 
-func New(store *opstore.Store, token string, routes ...string) http.Handler {
+// New serves the operator API. A non-empty statusToken can only read single operations.
+func New(store *opstore.Store, token, statusToken string, routes ...string) http.Handler {
 	api := &API{store: store, token: token}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/operations", api.list)
 	mux.HandleFunc("GET /v1/operations/{id}", api.get)
 	mux.HandleFunc("POST /v1/operations/{id}/resolve", api.resolve)
+	mux.HandleFunc("POST /v1/reconcile", api.reconcile)
 	mux.HandleFunc("GET /v1/ledger", api.ledger)
 	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
 		var payload strings.Builder
@@ -38,6 +40,8 @@ func New(store *opstore.Store, token string, routes ...string) http.Handler {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		_, _ = io.WriteString(w, payload.String())
 	})
+	status := http.NewServeMux()
+	status.HandleFunc("GET /v1/operations/{id}", api.status)
 	health := http.NewServeMux()
 	health.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
@@ -53,13 +57,20 @@ func New(store *opstore.Store, token string, routes ...string) http.Handler {
 	})
 	health.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		credential, present := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if !present || api.token == "" || subtle.ConstantTimeCompare([]byte(credential), []byte(api.token)) != 1 {
+		switch {
+		case present && matches(credential, api.token):
+			mux.ServeHTTP(w, r)
+		case present && matches(credential, statusToken):
+			status.ServeHTTP(w, r)
+		default:
 			jsonError(w, "unauthorized", http.StatusUnauthorized)
-			return
 		}
-		mux.ServeHTTP(w, r)
 	}))
 	return health
+}
+
+func matches(credential, token string) bool {
+	return token != "" && subtle.ConstantTimeCompare([]byte(credential), []byte(token)) == 1
 }
 
 func (a *API) resolve(w http.ResponseWriter, r *http.Request) {
@@ -79,43 +90,47 @@ func (a *API) resolve(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, "invalid_decision", http.StatusBadRequest)
 		return
 	}
-	event := fsm.ManualConfirm
-	status := http.StatusOK
-	switch input.Outcome {
-	case "confirmed":
-	case "failed":
-		event, status = fsm.ManualFail, http.StatusConflict
-	default:
+	if input.Outcome != "confirmed" && input.Outcome != "failed" {
 		jsonError(w, "invalid_decision", http.StatusBadRequest)
 		return
 	}
-	id := r.PathValue("id")
-	operation, err := a.store.Get(r.Context(), id)
-	if errors.Is(err, opstore.ErrNotFound) {
-		jsonError(w, "operation_not_found", http.StatusNotFound)
-		return
+	operation, err := a.store.Get(r.Context(), r.PathValue("id"))
+	if err == nil {
+		err = a.decide(r.Context(), operation, input.Outcome, input.Reason)
 	}
 	if err != nil {
-		jsonError(w, "store_unavailable", http.StatusServiceUnavailable)
-		return
-	}
-	if operation.State != fsm.Unknown && operation.State != fsm.Unresolved {
-		jsonError(w, "operation_already_decided", http.StatusConflict)
-		return
-	}
-	body, _ := json.Marshal(map[string]string{"operation_id": id, "outcome": input.Outcome})
-	response := &opstore.Response{Status: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: body}
-	_, err = a.store.Change(r.Context(), operation, event, "manual_decision", "manual", response,
-		opstore.Options{Actor: "admin-token", Note: input.Reason})
-	if errors.Is(err, opstore.ErrStale) {
-		jsonError(w, "operation_already_decided", http.StatusConflict)
-		return
-	}
-	if err != nil {
-		jsonError(w, "store_unavailable", http.StatusServiceUnavailable)
+		code, status := failure(err)
+		jsonError(w, code, status)
 		return
 	}
 	a.get(w, r)
+}
+
+// decide records an operator decision. The outcome must be "confirmed" or "failed".
+func (a *API) decide(ctx context.Context, operation opstore.Operation, outcome, reason string) error {
+	if operation.State != fsm.Unknown && operation.State != fsm.Unresolved {
+		return opstore.ErrStale
+	}
+	event, status := fsm.ManualConfirm, http.StatusOK
+	if outcome == "failed" {
+		event, status = fsm.ManualFail, http.StatusConflict
+	}
+	body, _ := json.Marshal(map[string]string{"operation_id": operation.ID, "outcome": outcome})
+	response := &opstore.Response{Status: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: body}
+	_, err := a.store.Change(ctx, operation, event, "manual_decision", "manual", response,
+		opstore.Options{Actor: "admin-token", Note: reason})
+	return err
+}
+
+func failure(err error) (string, int) {
+	switch {
+	case errors.Is(err, opstore.ErrNotFound):
+		return "operation_not_found", http.StatusNotFound
+	case errors.Is(err, opstore.ErrStale):
+		return "operation_already_decided", http.StatusConflict
+	default:
+		return "store_unavailable", http.StatusServiceUnavailable
+	}
 }
 
 func (a *API) ledger(w http.ResponseWriter, r *http.Request) {
@@ -134,6 +149,17 @@ func (a *API) ledger(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"routes": counts, "window": since.String(), "resolution": "creation_hour"})
+}
+
+// status omits the history, which can hold operator notes.
+func (a *API) status(w http.ResponseWriter, r *http.Request) {
+	operation, err := a.store.Get(r.Context(), r.PathValue("id"))
+	if err != nil {
+		code, status := failure(err)
+		jsonError(w, code, status)
+		return
+	}
+	writeJSON(w, http.StatusOK, operation)
 }
 
 func (a *API) get(w http.ResponseWriter, r *http.Request) {

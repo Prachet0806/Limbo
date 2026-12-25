@@ -29,7 +29,7 @@ type scenario struct {
 	lookup bool
 }
 
-func releaseSuite(ctx context.Context, address string, calls, concurrency, perfCalls int, latencyOnly, writeBatch bool) (qualification, error) {
+func releaseSuite(ctx context.Context, address string, calls, concurrency, perfCalls int, latencyOnly bool) (qualification, error) {
 	report := qualification{
 		Host:       fmt.Sprintf("%s %s/%s, %d visible CPUs", runtime.Version(), runtime.GOOS, runtime.GOARCH, runtime.NumCPU()),
 		Durability: "appendonly yes; appendfsync always; no-appendfsync-on-rewrite no", Concurrency: concurrency, CorrectnessPassed: true,
@@ -51,7 +51,7 @@ func releaseSuite(ctx context.Context, address string, calls, concurrency, perfC
 	for _, seed := range seeds {
 		for _, route := range scenarios {
 			for _, client := range []string{"C0", "C1", "C2"} {
-				result, err := exercise(ctx, db, route, seed, client, calls, concurrency, 0, writeBatch)
+				result, err := exercise(ctx, db, route, seed, client, calls, concurrency, 0)
 				if err != nil {
 					return report, err
 				}
@@ -73,12 +73,11 @@ func releaseSuite(ctx context.Context, address string, calls, concurrency, perfC
 	timings := &redisTimings{}
 	db.AddHook(timings)
 	happy.TargetRPS, happy.TargetP95MS = 500, 3
-	happy.WriteBatching = writeBatch
-	happy.Direct, err = exercise(ctx, db, scenarios[0], 11, "C1", perfCalls, concurrency, happy.TargetRPS, writeBatch)
+	happy.Direct, err = exercise(ctx, db, scenarios[0], 11, "C1", perfCalls, concurrency, happy.TargetRPS)
 	if err != nil {
 		return report, err
 	}
-	happy.ViaProxy, err = exercise(ctx, db, scenarios[0], 11, "C2", perfCalls, concurrency, happy.TargetRPS, writeBatch)
+	happy.ViaProxy, err = exercise(ctx, db, scenarios[0], 11, "C2", perfCalls, concurrency, happy.TargetRPS)
 	if err != nil {
 		return report, err
 	}
@@ -91,7 +90,7 @@ func releaseSuite(ctx context.Context, address string, calls, concurrency, perfC
 	return report, nil
 }
 
-func exercise(ctx context.Context, db *redis.Client, route scenario, seed uint64, client string, calls, concurrency, rate int, writeBatch bool) (result measurement, failure error) {
+func exercise(ctx context.Context, db *redis.Client, route scenario, seed uint64, client string, calls, concurrency, rate int) (result measurement, failure error) {
 	log.Printf("benchmark route=%s seed=%d client=%s calls=%d target_rps=%d", route.route, seed, client, calls, rate)
 	bankConfig := ledgerbank.Settings{Seed: seed, Lookup: route.lookup, HonorKey: route.honors}
 	if rate == 0 {
@@ -118,10 +117,6 @@ func exercise(ctx context.Context, db *redis.Client, route scenario, seed uint64
 		}
 		metrics := observe.New(slog.New(slog.NewJSONHandler(io.Discard, nil)))
 		store = opstore.New(db, prefix).WithObservability(metrics)
-		if writeBatch {
-			store.WithWriteBatching()
-			defer store.Close()
-		}
 		run, cancel := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() {

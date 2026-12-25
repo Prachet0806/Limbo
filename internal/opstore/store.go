@@ -75,7 +75,7 @@ type Store struct {
 	terminalTTL time.Duration
 	metrics     *observe.Registry
 	owner       string
-	writes      *writeBatch
+	notify      map[string]bool
 }
 
 func New(db *redis.Client, prefix string) *Store {
@@ -84,6 +84,15 @@ func New(db *redis.Client, prefix string) *Store {
 
 func (s *Store) WithObservability(metrics *observe.Registry) *Store {
 	s.metrics = metrics
+	return s
+}
+
+// WithOutcomes queues final outcomes of once-UNKNOWN operations on these routes for webhook delivery.
+func (s *Store) WithOutcomes(routes ...string) *Store {
+	s.notify = make(map[string]bool, len(routes))
+	for _, route := range routes {
+		s.notify[route] = true
+	}
 	return s
 }
 
@@ -103,8 +112,8 @@ func (s *Store) Begin(ctx context.Context, id, route, key, hash string, lease ti
 }
 
 func (s *Store) begin(ctx context.Context, id, route, key, hash, binding string, lease time.Duration, body BodyInput) (Operation, bool, error) {
-	values, err := s.mutate(ctx, beginScript, []string{
-		binding, s.op(id), s.prefix + "leases", s.prefix + "operations", s.prefix + "events", s.history(id),
+	values, err := beginScript.Run(ctx, s.db, []string{
+		binding, s.op(id), s.prefix + "leases", s.prefix + "operations", s.history(id),
 		s.body(id), s.prefix + "routes",
 	}, s.prefix, id, route, key, hash, lease.Milliseconds(), body.Encrypted, body.TTL.Milliseconds(), s.owner).StringSlice()
 	if err != nil {
@@ -183,6 +192,8 @@ type Options struct {
 	Actor        string    `json:"actor,omitempty"`
 	Note         string    `json:"note,omitempty"`
 	Owner        string    `json:"owner,omitempty"`
+	RecheckMS    int64     `json:"recheck_ms,omitempty"`
+	Notify       bool      `json:"notify,omitempty"`
 }
 
 func (s *Store) Reopen(ctx context.Context, operation Operation, lease time.Duration, body BodyInput) (Operation, error) {
@@ -199,6 +210,7 @@ func (s *Store) Change(ctx context.Context, operation Operation, event fsm.Event
 		return Operation{}, err
 	}
 	options.BodyTTLMS = options.Body.TTL.Milliseconds()
+	options.Notify = s.notify[operation.Route]
 	if to == fsm.Inflight {
 		options.Owner = s.owner
 	}
@@ -206,9 +218,9 @@ func (s *Store) Change(ctx context.Context, operation Operation, event fsm.Event
 	if err != nil {
 		return Operation{}, err
 	}
-	version, err := s.mutate(ctx, transitionScript, []string{
-		s.op(operation.ID), s.prefix + "leases", s.prefix + "unknown", s.prefix + "events", s.history(operation.ID),
-		s.prefix + "due", s.body(operation.ID), s.prefix + "dlq", s.prefix + "operations",
+	version, err := transitionScript.Run(ctx, s.db, []string{
+		s.op(operation.ID), s.prefix + "leases", s.prefix + "unknown", s.prefix + "outcomes", s.history(operation.ID),
+		s.prefix + "due", s.body(operation.ID), s.prefix + "dlq", s.prefix + "operations", s.prefix + "recheck",
 	}, operation.ID, string(operation.State), operation.Attempt, operation.Version,
 		string(to), reason, by, string(body), s.terminalTTL.Milliseconds(), string(params), options.Body.Encrypted).Int()
 	if err != nil {

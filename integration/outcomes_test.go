@@ -199,7 +199,7 @@ func TestUnknownStatusAndRedisFailClosed(t *testing.T) {
 	if err != nil || operation.State != fsm.Unknown {
 		t.Fatalf("expected durable UNKNOWN, got %+v %v", operation, err)
 	}
-	api := admin.New(store, "secret")
+	api := admin.New(store, "secret", "")
 	for _, path := range []string{"/v1/operations/" + id, "/v1/operations?state=unknown&route=charge"} {
 		request := httptest.NewRequest(http.MethodGet, path, nil)
 		w := httptest.NewRecorder()

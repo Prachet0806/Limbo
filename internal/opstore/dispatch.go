@@ -23,9 +23,13 @@ var moveDueSource string
 //go:embed lua/sweep.lua
 var sweepSource string
 
+//go:embed lua/release.lua
+var releaseSource string
+
 var scheduleScript = redis.NewScript(scheduleSource)
 var moveDueScript = redis.NewScript(moveDueSource)
 var sweepScript = redis.NewScript(sweepSource)
+var releaseScript = redis.NewScript(releaseSource)
 
 const probeGroup = "probers"
 
@@ -51,18 +55,29 @@ func (s *Store) MoveDue(ctx context.Context) error {
 	return err
 }
 
+// Release returns a claimed job to the due set for a sidecar that knows its route.
+func (s *Store) Release(ctx context.Context, job Job, delay time.Duration) error {
+	return releaseScript.Run(ctx, s.db, []string{s.op(job.OpID), s.prefix + "due"},
+		job.OpID, job.Version, job.ID, delay.Milliseconds()).Err()
+}
+
 func (s *Store) EnsureGroup(ctx context.Context) error {
-	err := s.db.XGroupCreateMkStream(ctx, s.stream(), probeGroup, "0").Err()
+	return s.ensureGroup(ctx, s.stream(), probeGroup)
+}
+
+func (s *Store) ensureGroup(ctx context.Context, stream, group string) error {
+	err := s.db.XGroupCreateMkStream(ctx, stream, group, "0").Err()
 	if err != nil && strings.HasPrefix(err.Error(), "BUSYGROUP ") {
 		return nil
 	}
 	return err
 }
 
-func (s *Store) ReadJob(ctx context.Context, worker string) (*Job, error) {
+// ReadJobs claims up to count jobs, waiting briefly when none are ready.
+func (s *Store) ReadJobs(ctx context.Context, worker string, count int) ([]Job, error) {
 	streams, err := s.db.XReadGroup(ctx, &redis.XReadGroupArgs{
 		Group: probeGroup, Consumer: worker, Streams: []string{s.stream(), ">"},
-		Count: 1, Block: 100 * time.Millisecond,
+		Count: int64(count), Block: 500 * time.Millisecond,
 	}).Result()
 	if errors.Is(err, redis.Nil) {
 		return nil, nil
@@ -70,15 +85,21 @@ func (s *Store) ReadJob(ctx context.Context, worker string) (*Job, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(streams) == 0 || len(streams[0].Messages) == 0 {
-		return nil, nil
+	return s.parseJobs(ctx, streams[0].Messages)
+}
+
+func (s *Store) parseJobs(ctx context.Context, messages []redis.XMessage) ([]Job, error) {
+	jobs := make([]Job, 0, len(messages))
+	var discardErr error
+	for _, message := range messages {
+		job, err := parseJob(message)
+		if err != nil {
+			discardErr = errors.Join(discardErr, s.discardJob(ctx, message.ID))
+			continue
+		}
+		jobs = append(jobs, *job)
 	}
-	message := streams[0].Messages[0]
-	job, err := parseJob(message)
-	if err != nil {
-		return nil, s.discardJob(ctx, message.ID)
-	}
-	return job, nil
+	return jobs, discardErr
 }
 
 func parseJob(message redis.XMessage) (*Job, error) {
@@ -99,9 +120,13 @@ func (s *Store) discardJob(ctx context.Context, id string) error {
 }
 
 func (s *Store) Ack(ctx context.Context, job Job) error {
+	return s.ack(ctx, s.stream(), probeGroup, job.ID)
+}
+
+func (s *Store) ack(ctx context.Context, stream, group, id string) error {
 	_, err := s.db.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-		pipe.XAck(ctx, s.stream(), probeGroup, job.ID)
-		pipe.XDel(ctx, s.stream(), job.ID)
+		pipe.XAck(ctx, stream, group, id)
+		pipe.XDel(ctx, stream, id)
 		return nil
 	})
 	return err
@@ -114,7 +139,7 @@ func (s *Store) Sweep(ctx context.Context, cursor string) (string, []string, err
 	}
 	results, err := sweepScript.Run(ctx, s.db, []string{
 		s.prefix + "leases", s.prefix + "unknown", s.prefix + "due", s.stream(),
-		s.prefix + "operations", s.prefix + "events", s.prefix + "dlq",
+		s.prefix + "operations", s.prefix + "dlq",
 	}, s.prefix, cursor, mode).StringSlice()
 	if err != nil {
 		return cursor, nil, err
@@ -129,17 +154,8 @@ func (s *Store) Reclaim(ctx context.Context, consumer, cursor string, minIdle ti
 	if err != nil {
 		return cursor, nil, err
 	}
-	jobs := make([]Job, 0, len(items))
-	var discardErr error
-	for _, item := range items {
-		job, parseErr := parseJob(item)
-		if parseErr != nil {
-			discardErr = errors.Join(discardErr, s.discardJob(ctx, item.ID))
-			continue
-		}
-		jobs = append(jobs, *job)
-	}
-	return next, jobs, discardErr
+	jobs, err := s.parseJobs(ctx, items)
+	return next, jobs, err
 }
 
 func (s *Store) Time(ctx context.Context) (time.Time, error) {

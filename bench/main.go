@@ -18,7 +18,6 @@ func main() {
 	var settings workload.Settings
 	release := flag.Bool("release", false, "run the three-seed release qualification against Redis")
 	latencyOnly := flag.Bool("latency-only", false, "run just the 500 requests/second comparison against Redis")
-	writeBatch := flag.Bool("write-batch", false, "group concurrent Redis writes")
 	redisAddr := flag.String("redis", "127.0.0.1:6379", "Redis address for release qualification")
 	perfCalls := flag.Int("perf-calls", 5000, "calls per 500 requests/second happy-path comparison arm")
 	summary := flag.String("summary", "", "print the results of a saved release benchmark JSON report")
@@ -57,7 +56,7 @@ func main() {
 	}
 	ctx := context.Background()
 	if *release || *latencyOnly {
-		report, err := releaseSuite(ctx, *redisAddr, settings.Calls, settings.Concurrency, *perfCalls, *latencyOnly, *writeBatch)
+		report, err := releaseSuite(ctx, *redisAddr, settings.Calls, settings.Concurrency, *perfCalls, *latencyOnly)
 		if err != nil {
 			log.Fatal(err)
 		}

@@ -29,25 +29,21 @@ The [raw report](evidence/release-benchmark.json) contains 27 workload cells, re
 
 On the original Compose Redis, an unbatched profiling run spent 18.79 ms at p95 waiting for the begin call and 18.03 ms at p95 waiting for the final-state call. These are independent client timings and can include Redis queueing. On a fresh disk-backed Redis volume, the server averaged 0.16 ms per `EVALSHA` and its latency monitor recorded individual AOF fsync stalls up to 48 ms. The synchronous writes and queueing around them dominate the tail. The December 11 sample of 43.63 ms did not capture per-phase timings. The December 15 run did: 12.23 ms at p95 for the begin call and 13.42 ms for the final-state call.
 
-Limbo can pipeline pending writes from concurrent operations through one worker with `limbo -redis-write-batch`. The worker sends available writes immediately and keeps each operation behind its own durable Redis reply before forwarding to the bank or reporting a terminal result. The benchmark requires `appendonly yes`, `appendfsync always`, and `no-appendfsync-on-rewrite no`. [Redis persistence](https://redis.io/docs/latest/management/persistence/)
+Limbo used to offer `limbo -redis-write-batch`, which pipelined concurrent writes through one worker. A study on December 22, 2026 ran it on and off in adjacent pairs, over eight shuffled rounds on disk-backed and RAM-backed Redis. It covered 100 to 1,000 requests/s, saturated load at 8 to 200 clients, three sidecars sharing Redis, and a simulated 2 ms round trip to Redis. A case counted as a win or loss only when the median paired change exceeded 5% in favor of one side and at least six of eight rounds agreed.
 
-| Compose Redis run | Unbatched added p95 | Batched added p95 | Batched achieved requests/s |
+| Redis | Wins | Losses | No clear effect |
 |---|---:|---:|---:|
-| 1 | 57.40 ms | 32.35 ms | 498.9 |
-| 2 | 29.91 ms | 32.55 ms | 498.6 |
-| 3 | 21.99 ms | 24.50 ms | 499.2 |
+| Disk-backed | 0 | 6 | 4 |
+| RAM-backed | 3 | 4 | 3 |
 
-Batching reduced added p95 in the slowest Compose run and increased it in the other two. On a dedicated disk-backed Redis instance, two alternating pairs measured 30.32 and 33.18 ms unbatched, versus 25.67 and 27.17 ms batched. Batching remains opt-in because its effect depends on the Redis environment. Neither path reached 3 ms. All six Compose runs applied and confirmed all 5,000 proxied operations with zero missing records or duplicate effects.
+Its three wins came from saturated load on RAM-backed Redis, which lacks the disk flush this durability setup depends on. On disk, three sidecars at 500 requests/s doubled p95 from 20.8 to 38.6 ms. With a 2 ms round trip, p95 at 500 requests/s rose 46% on disk and 90% in RAM, because one worker keeps only one pipeline in flight. Redis already groups the writes that arrive in one event-loop pass under a single fsync. The option was removed.
 
-A separate durability check sent 128 begin writes and 64 terminal writes, observed seven multi-command pipelines, then killed Redis with SIGKILL. Redis reloaded all 128 records from its persistent AOF. The 64 in-flight records and 64 confirmed records each retained their expected state and version. [Restart log](evidence/latency-aof-restart.log)
-
-With batching enabled, the eight-worker crash matrix passed all 429 schedules, verified all 792 exits, and caught all four mutants. [Crash report](evidence/crash-report.md)
+An earlier durability check of that option sent 128 begin writes and 64 terminal writes, observed seven multi-command pipelines, then killed Redis with SIGKILL. Redis reloaded all 128 records from its persistent AOF. The 64 in-flight records and 64 confirmed records each retained their expected state and version. [Restart log](evidence/latency-aof-restart.log)
 
 Run the same 500 requests/s comparison with 5,000 calls per arm and 50 clients:
 
 ```sh
-go run ./bench -latency-only > out/latency-control.json
-go run ./bench -latency-only -write-batch > out/latency-optimized.json
+go run ./bench -latency-only > out/latency.json
 ```
 
 ## Crash and build checks

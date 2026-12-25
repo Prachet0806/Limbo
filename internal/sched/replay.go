@@ -43,6 +43,9 @@ func (r *Resolver) replay(ctx context.Context, route *config.Route, operation op
 		Method: route.Match.Method, URL: &url.URL{Path: body.Path, RawPath: body.RawPath, RawQuery: body.RawQuery},
 		Header: make(http.Header),
 	}
+	for name, values := range body.Headers {
+		request.Header[name] = values
+	}
 	if !probe.Authorize(request, route) {
 		return skip()
 	}

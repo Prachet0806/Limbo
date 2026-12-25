@@ -74,9 +74,9 @@ func TestMissingScheduleAndAbandonedJobRecover(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	job, err := store.ReadJob(t.Context(), "gone")
-	if err != nil || job == nil || job.OpID != abandoned.ID {
-		t.Fatalf("abandoned claim: %+v %v", job, err)
+	jobs, err := store.ReadJobs(t.Context(), "gone", 1)
+	if err != nil || len(jobs) != 1 || jobs[0].OpID != abandoned.ID {
+		t.Fatalf("abandoned claim: %+v %v", jobs, err)
 	}
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})
@@ -101,7 +101,7 @@ func TestManualResolutionAuditsAndFences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	api := admin.New(store, "secret")
+	api := admin.New(store, "secret", "")
 	route := "/v1/operations/" + op.ID + "/resolve"
 	post := func(body string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(http.MethodPost, route, strings.NewReader(body))

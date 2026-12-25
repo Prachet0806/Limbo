@@ -8,6 +8,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"net/http"
+	"sync"
 	"time"
 
 	"limbo/internal/config"
@@ -17,20 +18,33 @@ import (
 	"limbo/internal/probe"
 )
 
+// unknownRouteRetry spaces out attempts to hand a job to a sidecar whose policy has its route.
+const unknownRouteRetry = 500 * time.Millisecond
+
+// work claims only as many jobs as there are idle workers, so another sidecar can take the rest.
 func (r *Resolver) work(ctx context.Context, consumer string) {
+	var workers sync.WaitGroup
+	defer workers.Wait()
+	slots := make(chan struct{}, ProbeWorkers)
 	for ctx.Err() == nil {
-		job, err := r.store.ReadJob(ctx, consumer)
-		if err != nil {
-			if ctx.Err() == nil {
-				log.Printf("read probe job: %v", err)
-				wait(ctx, 200*time.Millisecond)
-			}
-			continue
+		select {
+		case slots <- struct{}{}:
+			<-slots
+		case <-ctx.Done():
+			return
 		}
-		if job == nil {
-			continue
+		jobs, err := r.store.ReadJobs(ctx, consumer, cap(slots)-len(slots))
+		for _, job := range jobs {
+			slots <- struct{}{}
+			workers.Go(func() {
+				defer func() { <-slots }()
+				r.process(ctx, job)
+			})
 		}
-		r.process(ctx, *job)
+		if err != nil && ctx.Err() == nil {
+			log.Printf("read probe jobs: %v", err)
+			wait(ctx, 200*time.Millisecond)
+		}
 	}
 }
 
@@ -62,8 +76,11 @@ func (r *Resolver) handle(ctx context.Context, job opstore.Job) error {
 	if err != nil {
 		return err
 	}
-	if route == nil || operation.DeadlineMS <= now.UnixMilli() || operation.Strategy >= len(route.Resolve.Strategies) {
+	if operation.DeadlineMS <= now.UnixMilli() || route != nil && operation.Strategy >= len(route.Resolve.Strategies) {
 		return r.terminal(ctx, operation, fsm.Exhaust, "resolution_exhausted", "", nil)
+	}
+	if route == nil {
+		return r.store.Release(ctx, job, unknownRouteRetry)
 	}
 	progress := opstore.Progress{Strategy: operation.Strategy, Probes: operation.Probes, Absences: operation.Absences}
 	switch route.Resolve.Strategies[operation.Strategy] {
@@ -78,21 +95,10 @@ func (r *Resolver) handle(ctx context.Context, job opstore.Job) error {
 }
 
 func (r *Resolver) check(ctx context.Context, route *config.Route, operation opstore.Operation, progress opstore.Progress) error {
-	var body []byte
-	if route.Body.Store {
-		replay, err := r.store.ReplayBody(ctx, r.cipher, operation.ID)
-		if err != nil && !errors.Is(err, opstore.ErrBodyUnavailable) {
-			return err
-		}
-		body = replay.Body
+	result, err := r.lookup(ctx, route, operation)
+	if err != nil {
+		return err
 	}
-	failpoint.Hit("probe_claimed_before_http")
-	result := probe.Run(ctx, route, r.clients[route.Name], operation, body)
-	label := string(result)
-	if result == probe.Indeterminate {
-		label = "error"
-	}
-	r.store.Metrics().Increment("limbo_probe_total", "route", route.Name, "result", label)
 	failpoint.Hit("probe_response_before_persist")
 	progress.Probes++
 	if result == probe.Found {
@@ -102,7 +108,9 @@ func (r *Resolver) check(ctx context.Context, route *config.Route, operation ops
 		progress.Absences++
 		if progress.Absences >= route.Probe.AbsentConfirmations {
 			if route.Resolve.OnAbsent == "fail" {
-				return r.terminal(ctx, operation, fsm.NotApplied, "not_applied", "probe", nil)
+				_, err := r.store.Change(ctx, operation, fsm.NotApplied, "not_applied", "probe", nil,
+					opstore.Options{RecheckMS: route.Probe.RecheckAfter.Milliseconds()})
+				return err
 			}
 			return r.replay(ctx, route, operation, progress, true)
 		}
@@ -113,6 +121,25 @@ func (r *Resolver) check(ctx context.Context, route *config.Route, operation ops
 		return r.terminal(ctx, operation, fsm.Exhaust, "probe_attempts_exhausted", "", nil)
 	}
 	return r.reschedule(ctx, operation, progress, backoff(route.Probe.Backoff, progress.Probes))
+}
+
+func (r *Resolver) lookup(ctx context.Context, route *config.Route, operation opstore.Operation) (probe.Result, error) {
+	var body []byte
+	if route.Body.Store {
+		replay, err := r.store.ReplayBody(ctx, r.cipher, operation.ID)
+		if err != nil && !errors.Is(err, opstore.ErrBodyUnavailable) {
+			return "", err
+		}
+		body = replay.Body
+	}
+	failpoint.Hit("probe_claimed_before_http")
+	result := probe.Run(ctx, route, r.clients[route.Name], operation, body)
+	label := string(result)
+	if result == probe.Indeterminate {
+		label = "error"
+	}
+	r.store.Metrics().Increment("limbo_probe_total", "route", route.Name, "result", label)
+	return result, nil
 }
 
 func (r *Resolver) terminal(ctx context.Context, operation opstore.Operation, event fsm.Event, reason, by string, response *opstore.Response) error {

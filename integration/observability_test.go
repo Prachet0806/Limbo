@@ -46,7 +46,7 @@ func TestPreferWaitAndMetrics(t *testing.T) {
 		response.Header().Get("X-Limbo-Resolved-By") != "probe" {
 		t.Fatalf("prefer wait returned %d %v %s", response.Code, response.Header(), response.Body)
 	}
-	api := admin.New(store, "secret", "charge")
+	api := admin.New(store, "secret", "", "charge")
 	for path, status := range map[string]int{"/healthz": 204, "/readyz": 204, "/metrics": 401} {
 		w := httptest.NewRecorder()
 		api.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))

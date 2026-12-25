@@ -27,6 +27,7 @@ type Route struct {
 	Probe       *Probe      `yaml:"probe"`
 	Resolve     Resolve     `yaml:"resolve"`
 	Body        Body        `yaml:"body"`
+	Webhook     *Webhook    `yaml:"webhook"`
 	path        *regexp.Regexp
 }
 
@@ -40,7 +41,14 @@ type Upstream struct {
 	Path           string        `yaml:"path"`
 	ConnectTimeout time.Duration `yaml:"connect_timeout"`
 	Timeout        time.Duration `yaml:"timeout"`
+	IdleTimeout    time.Duration `yaml:"idle_timeout"`
 	CredentialEnv  string        `yaml:"credential_env"`
+}
+
+// Webhook receives the final outcome of operations that were once UNKNOWN.
+type Webhook struct {
+	URL           string `yaml:"url"`
+	CredentialEnv string `yaml:"credential_env"`
 }
 
 type Idempotency struct {
@@ -123,6 +131,18 @@ func (r *Route) validate() error {
 	}
 	if r.Upstream.ConnectTimeout <= 0 || r.Upstream.Timeout < r.Upstream.ConnectTimeout {
 		return errors.New("require 0 < connect_timeout <= timeout")
+	}
+	if r.Upstream.IdleTimeout == 0 {
+		r.Upstream.IdleTimeout = 30 * time.Second
+	}
+	if r.Upstream.IdleTimeout < 0 {
+		return errors.New("idle_timeout must be positive")
+	}
+	if r.Webhook != nil {
+		hook, err := url.Parse(r.Webhook.URL)
+		if err != nil || hook.Hostname() == "" || (hook.Scheme != "http" && hook.Scheme != "https") || hook.User != nil {
+			return errors.New("webhook URL must be an absolute HTTP URL without credentials")
+		}
 	}
 	if r.Idempotency.Header == "" {
 		r.Idempotency.Header = "Idempotency-Key"
