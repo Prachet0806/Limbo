@@ -13,4 +13,4 @@ routes:
     classify: {success: [200]}
     # Nor does it document how long it remembers a key, so replays stop early.
     body: {store: true, ttl: 15m}
-    resolve: {strategies: [key_replay, manual], max_replays: 8, max_unknown_age: 10m}
+    resolve: {strategies: [key_replay, manual], max_replays: 8, max_unknown_age: 2m}
