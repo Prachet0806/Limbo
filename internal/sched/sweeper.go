@@ -16,7 +16,15 @@ const unknownRouteGrace = time.Minute
 
 func (r *Resolver) sweep(ctx context.Context) {
 	cursor := "0"
+	var kept time.Time
 	for ctx.Err() == nil {
+		// Repeat, because older sidecars still set an expiry during a rollout.
+		if time.Since(kept) >= time.Minute {
+			kept = time.Now()
+			if err := r.store.KeepUnresolved(ctx); err != nil && ctx.Err() == nil {
+				log.Printf("keep unresolved operations: %v", err)
+			}
+		}
 		next, expired, err := r.store.Sweep(ctx, cursor)
 		if err == nil {
 			cursor = next

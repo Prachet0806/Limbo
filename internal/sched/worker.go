@@ -85,7 +85,9 @@ func (r *Resolver) handle(ctx context.Context, job opstore.Job) error {
 	progress := opstore.Progress{Strategy: operation.Strategy, Probes: operation.Probes, Absences: operation.Absences}
 	switch route.Resolve.Strategies[operation.Strategy] {
 	case "key_replay":
-		progress.Strategy++
+		if operation.Replays+1 >= route.Resolve.MaxReplays {
+			progress.Strategy++
+		}
 		return r.replay(ctx, route, operation, progress, false)
 	case "probe":
 		return r.check(ctx, route, operation, progress)

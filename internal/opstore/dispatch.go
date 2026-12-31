@@ -23,6 +23,9 @@ var moveDueSource string
 //go:embed lua/sweep.lua
 var sweepSource string
 
+//go:embed lua/keep_unresolved.lua
+var keepUnresolvedSource string
+
 //go:embed lua/release.lua
 var releaseSource string
 
@@ -30,6 +33,28 @@ var scheduleScript = redis.NewScript(scheduleSource)
 var moveDueScript = redis.NewScript(moveDueSource)
 var sweepScript = redis.NewScript(sweepSource)
 var releaseScript = redis.NewScript(releaseSource)
+var keepUnresolvedScript = redis.NewScript(keepUnresolvedSource)
+
+// KeepUnresolved removes the expiry that older versions set on UNRESOLVED operations.
+func (s *Store) KeepUnresolved(ctx context.Context) error {
+	for cursor := uint64(0); ; {
+		members, next, err := s.db.ZScan(ctx, s.prefix+"operations:state:UNRESOLVED", cursor, "", 128).Result()
+		if err != nil {
+			return err
+		}
+		args := []any{s.prefix}
+		for i := 0; i < len(members); i += 2 { // ZSCAN returns each member followed by its score.
+			args = append(args, members[i])
+		}
+		err = keepUnresolvedScript.Run(ctx, s.db, []string{s.prefix + "operations:expiry"}, args...).Err()
+		if err != nil && !errors.Is(err, redis.Nil) {
+			return err
+		}
+		if cursor = next; cursor == 0 {
+			return nil
+		}
+	}
+}
 
 const probeGroup = "probers"
 

@@ -1,0 +1,12 @@
+groups:
+  - name: limbo
+    rules:
+      - alert: LimboUnresolvedOperations
+        # Every sidecar reports the same count from Redis, so take the max, not the sum.
+        expr: max by (job, route) (limbo_unresolved_current) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} operations on route {{ $labels.route }} need a decision"
+          description: "Limbo cannot tell whether they took effect. They stay, and their keys return 409, until an operator resolves them."

@@ -43,6 +43,8 @@ type Upstream struct {
 	Timeout        time.Duration `yaml:"timeout"`
 	IdleTimeout    time.Duration `yaml:"idle_timeout"`
 	CredentialEnv  string        `yaml:"credential_env"`
+	// CredentialScheme is bearer, the default, or basic for a credential in the form user:password.
+	CredentialScheme string `yaml:"credential_scheme"`
 }
 
 // Webhook receives the final outcome of operations that were once UNKNOWN.
@@ -137,6 +139,9 @@ func (r *Route) validate() error {
 	}
 	if r.Upstream.IdleTimeout < 0 {
 		return errors.New("idle_timeout must be positive")
+	}
+	if scheme := r.Upstream.CredentialScheme; scheme != "" && scheme != "bearer" && scheme != "basic" {
+		return fmt.Errorf("unknown credential_scheme %q", scheme)
 	}
 	if r.Webhook != nil {
 		hook, err := url.Parse(r.Webhook.URL)

@@ -13,7 +13,7 @@ routes:
       success: [200, 201]
       definitive_failure: [400, 402, 409, 422]
       ambiguous: [408, 500, 502, 503, 504]
-    body: {store: true, ttl: 24h}
+    body: {store: true, ttl: 12h}
     probe: &lookup
       type: http
       method: GET

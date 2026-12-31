@@ -75,6 +75,7 @@ func TestDecodeRejectsUnsafePolicies(t *testing.T) {
 		{"unknown template variable", "{{.Key}}", "{{.Secret}}", "unknown probe template variable"},
 		{"absence without settle delay", "settle_delay: 100ms", "settle_delay: 0s", "authoritative absence requires"},
 		{"negative idle timeout", "timeout: 2s", "timeout: 2s, idle_timeout: -1s", "idle_timeout must be positive"},
+		{"unknown credential scheme", "timeout: 2s", "timeout: 2s, credential_scheme: digest", "unknown credential_scheme"},
 		{"stored credential header", "store: true", "store: true, headers: [authorization]", "cannot be stored for replay"},
 		{"recheck without authoritative absence", "absence: authoritative", "recheck_after: 1m", "recheck_after requires"},
 		{"recheck after expiry", "absence: authoritative", "absence: authoritative\n      recheck_after: 168h", "recheck_after requires"},

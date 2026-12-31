@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 
 	"limbo/internal/config"
 	"limbo/internal/opstore"
@@ -61,6 +62,14 @@ func Authorize(request *http.Request, route *config.Route) bool {
 	credential := os.Getenv(route.Upstream.CredentialEnv)
 	if credential == "" {
 		return false
+	}
+	if route.Upstream.CredentialScheme == "basic" {
+		user, password, ok := strings.Cut(credential, ":")
+		if !ok {
+			return false
+		}
+		request.SetBasicAuth(user, password)
+		return true
 	}
 	request.Header.Set("Authorization", "Bearer "+credential)
 	return true

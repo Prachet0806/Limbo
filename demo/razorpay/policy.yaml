@@ -1,0 +1,16 @@
+routes:
+  - name: razorpay-refund
+    match: {method: POST, path: '^/v1/payments/pay_[a-zA-Z0-9]+/refund$'}
+    upstream:
+      url: https://api.razorpay.com
+      connect_timeout: 5s
+      timeout: 30s
+      credential_env: RAZORPAY_TEST_KEY # key_id:key_secret
+      credential_scheme: basic
+    idempotency: {required: true, header: X-Refund-Idempotency, upstream_honors_key: true}
+    # Razorpay does not document which errors it saves under a key. A 400 on a replay might
+    # only mean the first refund went through, so no error counts as a definitive failure.
+    classify: {success: [200]}
+    # Nor does it document how long it remembers a key, so replays stop early.
+    body: {store: true, ttl: 15m}
+    resolve: {strategies: [key_replay, manual], max_replays: 8, max_unknown_age: 10m}

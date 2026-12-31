@@ -1,6 +1,6 @@
 COMPOSE := docker compose -f deploy/compose/compose.yaml
 
-.PHONY: test race baseline compose-up compose-down explore demo chaos qualify
+.PHONY: test race baseline compose-up compose-down explore demo chaos qualify stripe-demo razorpay-demo
 test:
 	go test ./...
 
@@ -33,3 +33,11 @@ qualify:
 	$(COMPOSE) up --wait redis
 	mkdir -p out
 	go run ./bench -release > out/release-benchmark.json
+
+stripe-demo:
+	$(COMPOSE) up --wait redis
+	go run ./demo/stripe
+
+razorpay-demo:
+	$(COMPOSE) up --wait redis
+	go run ./demo/razorpay

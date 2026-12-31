@@ -81,3 +81,22 @@ func TestRunClassifiesLookup(t *testing.T) {
 		})
 	}
 }
+
+func TestAuthorizeSchemes(t *testing.T) {
+	for _, tt := range []struct {
+		scheme, credential, want string
+		ok                       bool
+	}{
+		{"", "token", "Bearer token", true},
+		{"basic", "user:pass:word", "Basic dXNlcjpwYXNzOndvcmQ=", true},
+		{"basic", "no-password", "", false},
+	} {
+		t.Setenv("LIMBO_TEST_CREDENTIAL", tt.credential)
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		ok := Authorize(request, &config.Route{Upstream: config.Upstream{
+			CredentialEnv: "LIMBO_TEST_CREDENTIAL", CredentialScheme: tt.scheme}})
+		if got := request.Header.Get("Authorization"); ok != tt.ok || got != tt.want {
+			t.Errorf("scheme %q gave %q, %v", tt.scheme, got, ok)
+		}
+	}
+}

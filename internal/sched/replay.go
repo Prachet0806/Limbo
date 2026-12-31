@@ -15,11 +15,12 @@ import (
 	"limbo/internal/proxy"
 )
 
+// replayBackoff spaces repeated keyed replays, so a short outage does not use them all.
+var replayBackoff = config.Backoff{Initial: 200 * time.Millisecond, Max: 30 * time.Second, Factor: 2, Jitter: 0.2}
+
 func (r *Resolver) replay(ctx context.Context, route *config.Route, operation opstore.Operation, progress opstore.Progress, provenAbsent bool) error {
 	skip := func() error {
-		if provenAbsent {
-			progress.Strategy++
-		}
+		progress.Strategy = operation.Strategy + 1
 		return r.reschedule(ctx, operation, progress, route.ResolutionDelay(progress.Strategy))
 	}
 	kind := "key"
@@ -83,8 +84,12 @@ func (r *Resolver) replay(ctx context.Context, route *config.Route, operation op
 	if kind == "unsafe" {
 		by = "unsafe_replay"
 	}
+	delay := route.ResolutionDelay(progress.Strategy)
+	if !provenAbsent && progress.Strategy == operation.Strategy {
+		delay = backoff(replayBackoff, operation.Replays+1)
+	}
 	result, err := r.store.Change(ctx, reserved, event, reason, by, response,
-		opstore.Options{DelayMS: route.ResolutionDelay(progress.Strategy).Milliseconds()})
+		opstore.Options{DelayMS: delay.Milliseconds()})
 	if err != nil || event != fsm.Ambiguous {
 		return err
 	}

@@ -64,7 +64,8 @@ func (r *Route) validateResolution() error {
 		r.Resolve.OnAbsent = "fail"
 	}
 	if r.Body.TTL == 0 {
-		r.Body.TTL = 24 * time.Hour
+		// Replays need the body, so this ends them well before a 24-hour upstream forgets the key.
+		r.Body.TTL = 12 * time.Hour
 	}
 	if len(r.Body.Headers) != 0 && !r.Body.Store {
 		return errors.New("replay headers require body storage")

@@ -15,7 +15,7 @@ routes:
       absent: {status: 200, jsonpath: '$.data', length: 0}
       absence: authoritative
       absent_confirmations: 2
-    body: {store: true, ttl: 24h}
+    body: {store: true, ttl: 12h}
     resolve: {strategies: [key_replay, probe, manual], max_replays: 1, max_unknown_age: 35s}
   - name: lookup
     match: {method: POST, path: '^/lookup/v1/charges$'}

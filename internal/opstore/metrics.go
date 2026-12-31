@@ -3,6 +3,7 @@ package opstore
 import (
 	"context"
 	"io"
+	"slices"
 	"strconv"
 	"time"
 
@@ -49,5 +50,24 @@ func (s *Store) WriteMetrics(ctx context.Context, w io.Writer, routes []string) 
 			break
 		}
 	}
-	return s.metrics.Write(w, routes, active)
+	// Include routes that were removed from the policy but still have operations waiting.
+	known, err := s.db.SMembers(ctx, s.prefix+"routes").Result()
+	if err != nil {
+		return err
+	}
+	counts := make(map[string]*redis.IntCmd)
+	_, err = s.db.Pipelined(ctx, func(pipe redis.Pipeliner) error {
+		for _, route := range slices.Concat(routes, known) {
+			counts[route] = pipe.ZCard(ctx, s.prefix+"operations:route:"+route+":UNRESOLVED")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	unresolved := make(map[string]int64, len(counts))
+	for route, count := range counts {
+		unresolved[route] = count.Val()
+	}
+	return s.metrics.Write(w, routes, active, unresolved)
 }

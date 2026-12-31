@@ -6,12 +6,12 @@
 |---|---|---|
 | Requests return 503 with `not_sent` | `/readyz`, Redis connectivity, and Redis AOF status | Restore Redis and retry the same key. |
 | `limbo_unknown_current` grows | Look for probe errors, an upstream outage, or a stalled worker. Review `/v1/operations?state=unknown`. | Restore the lookup or upstream service. Review operations approaching their deadline. |
-| An operation becomes `UNRESOLVED` | Inspect its transition history and confirm the effect through the operator's external evidence. | Call the manual resolve endpoint with a reason when the outcome is known. |
+| `limbo_unresolved_current` is above zero (an operation became `UNRESOLVED`) | Inspect its transition history and confirm the effect through the operator's external evidence. | Call the manual resolve endpoint with a reason when the outcome is known. |
 | A duplicate effect is reported | Compare the upstream references with the operation history and `unsafe_replays`. | Disable unsafe replay on the affected route. |
 
 `GET /healthz` checks the process. `GET /readyz` checks Redis. The other admin endpoints require the bearer token. A manual decision is attributed to the configured admin token credential and requires an audit reason.
 
-Operation lists are ordered by creation time, newest first. Terminal operation records and their detailed history expire after seven days. The sweeper removes their index entries and backfills indexes for existing namespaces in batches during upgrades. The dead-letter stream retains approximately 10,000 entries. Each operation keeps its own history. Limbo no longer writes the shared `events` stream; after every sidecar is upgraded, `<namespace>events` can be deleted if nothing else reads it.
+Operation lists are ordered by creation time, newest first. `CONFIRMED` and `FAILED` operation records and their detailed history expire after seven days. `UNRESOLVED` operations are kept until an operator resolves them, and the seven days start then. Sidecars also remove the expiry that older versions set on them, at startup and every minute. Older sidecars keep setting it, so finish an upgrade within seven days. The sweeper removes their index entries and backfills indexes for existing namespaces in batches during upgrades. The dead-letter stream retains approximately 10,000 entries. Each operation keeps its own history. Limbo no longer writes the shared `events` stream; after every sidecar is upgraded, `<namespace>events` can be deleted if nothing else reads it.
 
 Limbo classifies a received upstream status using the route policy even if its body exceeds 1 MiB or cannot be read completely. For definitive outcomes, the client and a same-key retry receive the original status with a small JSON error explaining why the original body is unavailable.
 
@@ -24,6 +24,10 @@ curl -X POST -H "Authorization: Bearer $LIMBO_ADMIN_TOKEN" -H 'Content-Type: app
 ```
 
 Prometheus counters reset with the proxy process. The Redis ledger tracks durable outcomes by creation-hour cohort, and the current unknown gauge is read from Redis. Resolution latency covers the age from first `UNKNOWN` until a terminal decision. The request latency histogram measures proxy-side handling, excluding the upstream round trip.
+
+## Alerting
+
+Load [`deploy/prometheus/alerts.yaml`](../deploy/prometheus/alerts.yaml) into Prometheus. It fires when a route has had `UNRESOLVED` operations for five minutes. The count comes from Redis, so it survives restarts and includes routes that are no longer in the policy. Prometheus needs the admin token to scrape `/metrics`. On a route with no key support or lookup, every ambiguous call ends here, so raise the threshold for it.
 
 ## Configuration
 

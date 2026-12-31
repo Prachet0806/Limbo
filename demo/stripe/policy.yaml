@@ -1,0 +1,21 @@
+routes:
+  - name: stripe-payment
+    match: {method: POST, path: '^/v1/payment_intents$'}
+    upstream:
+      url: https://api.stripe.com
+      connect_timeout: 5s
+      timeout: 30s
+      credential_env: STRIPE_SECRET_KEY
+    idempotency: {required: true, upstream_honors_key: true}
+    classify:
+      success: [200]
+      # Stripe does not save 401, 409 or 429 under the key, so on a replay they say
+      # nothing about the original payment. Leaving them out makes them ambiguous.
+      definitive_failure: [400, 402, 404]
+    body:
+      store: true
+      # Stripe may forget a key after 24 hours and would then charge again. Replays need
+      # the stored body, so Limbo cannot replay later than this after the first send.
+      ttl: 12h
+      headers: [Stripe-Version, Stripe-Account]
+    resolve: {strategies: [key_replay, manual], max_replays: 10, max_unknown_age: 1h}

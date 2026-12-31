@@ -1,12 +1,14 @@
 package integration
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 	"limbo/internal/fsm"
 	"limbo/internal/opstore"
+	"limbo/internal/sched"
 )
 
 func TestOperationIndexesBackfillAndExpire(t *testing.T) {
@@ -81,6 +83,88 @@ func TestOperationIndexesBackfillAndExpire(t *testing.T) {
 	}
 	if err := db.ZScore(ctx, index+":expiry", "charge:"+retry.ID).Err(); err != redis.Nil {
 		t.Fatalf("reopened operation still has an expiry entry: %v", err)
+	}
+}
+
+func TestUnresolvedIsKeptUntilDecided(t *testing.T) {
+	for _, decision := range []fsm.Event{fsm.ManualConfirm, fsm.ManualFail} {
+		t.Run(string(decision), func(t *testing.T) {
+			store, db, prefix := redisStore(t)
+			ctx := t.Context()
+			op := beginUnknown(t, store, "undecided")
+			op, err := store.Change(ctx, op, fsm.Exhaust, "resolution_exhausted", "", nil, opstore.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := prefix + "op:" + op.ID
+			keys := []string{key, key + ":history", db.HGet(ctx, key, "binding").Val()}
+			for _, key := range keys {
+				if ttl := db.PTTL(ctx, key).Val(); ttl != -1 {
+					t.Errorf("unresolved %s has TTL %v", key, ttl)
+				}
+			}
+			expiry := prefix + "operations:expiry"
+			if count := db.ZCard(ctx, expiry).Val(); count != 0 {
+				t.Errorf("unresolved operation has %d expiry entries", count)
+			}
+			if _, err := store.Change(ctx, op, decision, "manual_decision", "manual", nil, opstore.Options{}); err != nil {
+				t.Fatal(err)
+			}
+			for _, key := range keys {
+				if ttl := db.PTTL(ctx, key).Val(); ttl < 6*24*time.Hour || ttl > 7*24*time.Hour {
+					t.Errorf("decided %s has TTL %v", key, ttl)
+				}
+			}
+			if count := db.ZCard(ctx, expiry).Val(); count != 1 {
+				t.Errorf("decided operation has %d expiry entries", count)
+			}
+		})
+	}
+}
+
+func TestSweeperKeepsOlderUnresolved(t *testing.T) {
+	store, db, prefix := redisStore(t)
+	ctx := t.Context()
+	unresolved, err := store.Change(ctx, beginUnknown(t, store, "older"), fsm.Exhaust, "resolution_exhausted", "", nil, opstore.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	confirmed, err := store.Change(ctx, beginUnknown(t, store, "decided"), fsm.ManualConfirm, "manual_decision", "manual", nil, opstore.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Recreate the expiry that older versions set.
+	key := prefix + "op:" + unresolved.ID
+	keys := []string{key, key + ":history", db.HGet(ctx, key, "binding").Val()}
+	for _, key := range keys {
+		if !db.PExpire(ctx, key, time.Hour).Val() {
+			t.Fatalf("%s does not exist", key)
+		}
+	}
+	db.ZAdd(ctx, prefix+"operations:expiry", redis.Z{Score: 1, Member: "charge:" + unresolved.ID})
+	startResolver(t, sched.New(store, nil, nil))
+	for _, key := range keys {
+		for deadline := time.Now().Add(5 * time.Second); db.PTTL(ctx, key).Val() != -1; time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("%s still expires", key)
+			}
+		}
+	}
+	if members := db.ZRange(ctx, prefix+"operations:expiry", 0, -1).Val(); len(members) != 1 || members[0] != "charge:"+confirmed.ID {
+		t.Fatalf("expiry entries: %v", members)
+	}
+	if ttl := db.PTTL(ctx, prefix+"op:"+confirmed.ID).Val(); ttl <= 0 {
+		t.Fatalf("confirmed operation lost its expiry: %v", ttl)
+	}
+	var metrics strings.Builder
+	if err := store.WriteMetrics(ctx, &metrics, []string{"idle"}); err != nil {
+		t.Fatal(err)
+	}
+	// "charge" is not in the policy here, but its operation still needs a decision.
+	for _, line := range []string{`limbo_unresolved_current{route="charge"} 1`, `limbo_unresolved_current{route="idle"} 0`} {
+		if !strings.Contains(metrics.String(), line) {
+			t.Errorf("metrics lack %s", line)
+		}
 	}
 }
 

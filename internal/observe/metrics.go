@@ -99,6 +99,7 @@ var kinds = []struct{ name, kind string }{
 	{"limbo_operations_total", "counter"},
 	{"limbo_unknown_current", "gauge"},
 	{"limbo_unknown_age_seconds", "histogram"},
+	{"limbo_unresolved_current", "gauge"},
 	{"limbo_resolution_seconds", "histogram"},
 	{"limbo_probe_total", "counter"},
 	{"limbo_replay_total", "counter"},
@@ -107,7 +108,7 @@ var kinds = []struct{ name, kind string }{
 	{"limbo_redis_errors_total", "counter"},
 }
 
-func (r *Registry) Write(w io.Writer, routes []string, active []Unknown) error {
+func (r *Registry) Write(w io.Writer, routes []string, active []Unknown, unresolved map[string]int64) error {
 	counter := make(map[series]int64)
 	hist := make(map[series]histogram)
 	if r != nil {
@@ -124,6 +125,9 @@ func (r *Registry) Write(w io.Writer, routes []string, active []Unknown) error {
 		label := labelSet([]string{"route", route})
 		counter[series{"limbo_unknown_current", label}] = 0
 		hist[series{"limbo_unknown_age_seconds", label}] = histogram{}
+	}
+	for route, count := range unresolved {
+		counter[series{"limbo_unresolved_current", labelSet([]string{"route", route})}] = count
 	}
 	for _, item := range active {
 		label := labelSet([]string{"route", item.Route})

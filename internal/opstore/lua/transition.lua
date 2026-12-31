@@ -76,9 +76,12 @@ else
             'version', version, 'reason', ARGV[6], 'ts_ms', now)
     end
     redis.call('SREM', KEYS[3], ARGV[1])
-    redis.call('PEXPIRE', KEYS[1], ARGV[9])
-    redis.call('PEXPIRE', current[4], ARGV[9])
-    redis.call('ZADD', KEYS[9] .. ':expiry', now + tonumber(ARGV[9]), expiryMember)
+    -- UNRESOLVED still needs a decision, so retention starts when an operator makes one.
+    if to ~= 'UNRESOLVED' then
+        redis.call('PEXPIRE', KEYS[1], ARGV[9])
+        redis.call('PEXPIRE', current[4], ARGV[9])
+        redis.call('ZADD', KEYS[9] .. ':expiry', now + tonumber(ARGV[9]), expiryMember)
+    end
     if options.notify and current[8] then
         redis.call('XADD', KEYS[4], 'MAXLEN', '~', 100000, '*', 'id', ARGV[1], 'route', current[11], 'state', to,
             'version', version, 'reason', ARGV[6], 'resolved_by', ARGV[7], 'ts_ms', now)
@@ -97,7 +100,7 @@ end
 redis.call('XADD', KEYS[5], '*', 'from', current[1], 'to', to, 'attempt', attempt,
     'version', version, 'reason', ARGV[6], 'ts_ms', now, 'resolved_by', ARGV[7],
     'actor', options.actor or '', 'note', options.note or '')
-if to ~= 'UNKNOWN' and to ~= 'INFLIGHT' then
+if to == 'CONFIRMED' or to == 'FAILED' then
     redis.call('PEXPIRE', KEYS[5], ARGV[9])
 end
 return version
