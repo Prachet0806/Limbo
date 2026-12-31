@@ -10,7 +10,8 @@ routes:
     classify:
       success: [200]
       # Stripe does not save 401, 409 or 429 under the key, so on a replay they say
-      # nothing about the original payment. Leaving them out makes them ambiguous.
+      # nothing about the original payment. Leaving them out makes them ambiguous. It does
+      # save a 500 and repeats it for the key, so that one ends with an operator.
       definitive_failure: [400, 402, 404]
     body:
       store: true
@@ -18,4 +19,4 @@ routes:
       # the stored body, so Limbo cannot replay later than this after the first send.
       ttl: 12h
       headers: [Stripe-Version, Stripe-Account]
-    resolve: {strategies: [key_replay, manual], max_replays: 10, max_unknown_age: 1h}
+    resolve: {strategies: [key_replay, manual], max_replays: 10, max_unknown_age: 5m}

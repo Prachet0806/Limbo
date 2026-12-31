@@ -24,6 +24,9 @@ import (
 //go:embed policy.yaml
 var policy string
 
+// apiVersion is pinned because the parameters Stripe accepts depend on it.
+const apiVersion = "2026-12-16.endive"
+
 func main() {
 	payments := flag.Int("payments", 100, "payments to send")
 	drop := flag.Int("drop", 30, "percentage of Stripe replies to drop")
@@ -51,7 +54,8 @@ func payment(origin, key string, calls, drop int) demo.Demo {
 		Request: func(ctx context.Context, limbo, runID string, number int) (*http.Request, error) {
 			form := url.Values{
 				"amount": {strconv.Itoa(1000 + number)}, "currency": {"usd"}, "confirm": {"true"},
-				"payment_method": {"pm_card_visa"}, "payment_method_types[]": {"card"},
+				"payment_method": {"pm_card_visa"}, "description": {"Limbo demo"},
+				"return_url":          {"https://example.com/"}, // For payment methods that redirect; this card does not.
 				"metadata[limbo_run]": {runID}, "metadata[order]": {strconv.Itoa(number)},
 			}.Encode()
 			request, err := http.NewRequestWithContext(ctx, http.MethodPost, limbo+"/v1/payment_intents", strings.NewReader(form))
@@ -59,6 +63,7 @@ func payment(origin, key string, calls, drop int) demo.Demo {
 				return nil, err
 			}
 			request.Header.Set("Authorization", "Bearer "+key)
+			request.Header.Set("Stripe-Version", apiVersion)
 			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			return request, nil
 		},
@@ -77,6 +82,7 @@ func countPayments(ctx context.Context, origin, key, runID string, started time.
 			return nil, err
 		}
 		request.Header.Set("Authorization", "Bearer "+key)
+		request.Header.Set("Stripe-Version", apiVersion)
 		response, err := http.DefaultClient.Do(request)
 		if err != nil {
 			return nil, err

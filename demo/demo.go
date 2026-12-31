@@ -3,6 +3,7 @@
 package demo
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -53,10 +54,20 @@ func (d Demo) Run(ctx context.Context, out io.Writer, db *redis.Client) (failure
 		return err
 	}
 	var dropped atomic.Int64
+	var lastError atomic.Value
 	faults := httptest.NewServer(&httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) { r.SetURL(origin) },
 		// The upstream has already acted by the time its reply gets here.
-		ModifyResponse: func(*http.Response) error {
+		ModifyResponse: func(r *http.Response) error {
+			if r.StatusCode >= 400 {
+				body, err := io.ReadAll(r.Body)
+				if err != nil {
+					return err
+				}
+				_ = r.Body.Close()
+				r.Body = io.NopCloser(bytes.NewReader(body))
+				lastError.Store(fmt.Sprintf("%s %.400s", r.Status, strings.Join(strings.Fields(string(body)), " ")))
+			}
 			if mathrand.IntN(100) < d.Drop {
 				dropped.Add(1)
 				return errors.New("reply dropped")
@@ -94,16 +105,21 @@ func (d Demo) Run(ctx context.Context, out io.Writer, db *redis.Client) (failure
 
 	outcomes := make([]string, d.Calls)
 	next := make(chan int)
+	var stopped atomic.Bool
 	var workers sync.WaitGroup
 	for range d.Clients {
 		workers.Go(func() {
 			for i := range next {
 				outcomes[i] = d.call(ctx, limbo.URL, policy.Routes[0].Idempotency.Header, runID, i)
+				if !strings.HasPrefix(outcomes[i], "confirmed") {
+					stopped.Store(true)
+				}
 			}
 		})
 	}
-	for i := range d.Calls {
-		next <- i
+	sent := 0
+	for ; sent < d.Calls && !stopped.Load(); sent++ {
+		next <- sent
 	}
 	close(next)
 	workers.Wait()
@@ -116,26 +132,29 @@ func (d Demo) Run(ctx context.Context, out io.Writer, db *redis.Client) (failure
 		return err
 	}
 	reported := map[string]int{}
-	for _, outcome := range outcomes {
+	for _, outcome := range outcomes[:sent] {
 		reported[outcome]++
 	}
 	total, missing := 0, 0
-	for i := range d.Calls {
+	for i := range sent {
 		count := effects[strconv.Itoa(i)]
 		total += count
 		if count == 0 {
 			missing++
 		}
 	}
-	duplicates := total - (d.Calls - missing)
+	duplicates := total - (sent - missing)
 	line := func(label string, value any) { fmt.Fprintf(out, "%-38s %v\n", label+":", value) }
-	line("Requests sent", d.Calls)
+	line("Requests sent", sent)
 	line("Replies dropped", dropped.Load())
 	for _, outcome := range slices.Sorted(maps.Keys(reported)) {
 		line("Limbo reported "+outcome, reported[outcome])
 	}
 	line("Found at "+d.Upstream, fmt.Sprintf("%d (%d duplicate, %d missing)", total, duplicates, missing))
 	line("Run ID in the metadata", runID)
+	if last := lastError.Load(); last != nil {
+		line("Last error from "+d.Upstream, last)
+	}
 	if confirmed := reported["confirmed live"] + reported["confirmed key_replay"]; confirmed != d.Calls || duplicates != 0 || missing != 0 {
 		return fmt.Errorf("want %d confirmed, got %d with %d duplicate and %d missing", d.Calls, confirmed, duplicates, missing)
 	}
@@ -158,8 +177,10 @@ func (d Demo) call(ctx context.Context, limbo, keyHeader, runID string, number i
 			switch outcome := response.Header.Get("X-Limbo-Outcome"); outcome {
 			case "confirmed":
 				return "confirmed " + response.Header.Get("X-Limbo-Resolved-By")
-			case "failed", "unresolved":
-				return outcome + " with status " + strconv.Itoa(response.StatusCode)
+			case "failed":
+				return "failed with status " + strconv.Itoa(response.StatusCode)
+			case "unresolved":
+				return outcome
 			}
 		}
 		select {
